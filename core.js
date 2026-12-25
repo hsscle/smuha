@@ -98,8 +98,12 @@ function World(roads,meta){
     const on=r.filter(q=>q[1]);if(on.length&&!on.some(q=>q[0]===w))return false;return !r.some(q=>!q[1]&&q[0]===w)}
   const lim=w=>w.ms||(w.link&&w.c<2?70:DEF[w.c]);
   const cost=e=>{const l=lk(e),w=l.w,v=lim(w)*(w.c<2?.85:w.c<5?.72:.5)/3.6;return l.len/v+(signals.has(to(e))?7:0)};
-  const turnCost=(e,f)=>{const a=ang(e,f)*DEG;return Math.abs(a)<40?0:a>0?3:6};
-  function route(starts,goal,bias){ // A* по напрямлених ребрах; starts: [[e,cost]], goal: Set вузлів
+  const turnCost=(e,f)=>{const a=ang(e,f)*DEG;return Math.abs(a)<40?0:Math.abs(a)>150?45:a>0?3:6};
+  // маршрут не має суперечити стрілкам на смугах: якщо жодна смуга не дозволяє маневр, шукаємо інший шлях
+  function clash(R){const n=R.length;for(let i=0;i<n-1;i++){const A=R[i],t=turnStr(A);if(!t||smooth(to(A)))continue;let k=i+1,d=38;while(k<n-1&&d>lk(R[k]).len){d-=lk(R[k]).len;k++}const p=atE(R[k],Math.min(d,lk(R[k]).len)),a=norm(Math.atan2(p[3],p[2])-headIn(A))*DEG;if(Math.abs(a)<50||lk(R[i+1]).w.rb)continue;
+      const re=Math.abs(a)>145?/left|reverse/:a>0?/right/:/left/;if(!re.test(t)){let j=i;for(let q=i;q<k;q++)if(Math.abs(ang(R[q],R[q+1]))*DEG>30)j=q;return[R[j],R[j+1]]}}return null}
+  function route(starts,goal,bias){const no=new Set();let r=null,first=null;for(let i=0;i<7;i++){r=search(starts,goal,bias,no);if(!r)return first;first=first||r;const c=clash(r);if(!c)return r;no.add(c[0]*1e6+c[1])}return first}
+  function search(starts,goal,bias,no){ // A* по напрямлених ребрах; starts: [[e,cost]], goal: Set вузлів
     const D=new Map(),P=new Map(),q=[],gx=X([...goal][0]),gz=Z([...goal][0]);
     const h=e=>Math.max(0,hyp(X(to(e))-gx,Z(to(e))-gz)-150)/36*(bias?.35:1);
     const put=(k,e)=>{let i=q.length;q.push([k,e]);while(i){const p=i-1>>1;if(q[p][0]<=q[i][0])break;[q[p],q[i]]=[q[i],q[p]];i=p}};
@@ -107,7 +111,7 @@ function World(roads,meta){
     for(const[e,c]of starts){D.set(e,c);put(c+h(e),e)}const done=new Set();
     while(q.length){const[,e]=pop();if(done.has(e))continue;done.add(e);
       if(goal.has(to(e))){const r=[e];let x=e;while(P.has(x)){x=P.get(x);r.push(x)}return r.reverse()}
-      const d=D.get(e);for(const f of out[to(e)]){if(done.has(f)||!allowed(e,f))continue;const c=d+cost(f)*(bias?bias(f):1)+turnCost(e,f);if(c<(D.get(f)??1e9)){D.set(f,c);P.set(f,e);put(c+h(f),f)}}}
+      const d=D.get(e);for(const f of out[to(e)]){if(done.has(f)||!allowed(e,f)||no.size&&no.has(e*1e6+f))continue;const c=d+cost(f)*(bias?bias(f):1)+turnCost(e,f);if(c<(D.get(f)??1e9)){D.set(f,c);P.set(f,e);put(c+h(f),f)}}}
     return null}
   // найближчі напрямлені ребра до точки; hd = курс у радіанах або null
   let grid=null;const GC=100,gk=(a,b)=>a*100003+b;
@@ -191,7 +195,7 @@ function World(roads,meta){
     const nm=i=>{for(let k=i;k<Math.min(n,i+6);k++){const w=lk(R[k]).w;if(w.ref||w.name)return[w.ref,w.name]}return['','']};
     const dst=i=>{const w=lk(R[i]).w;let d=w.dest,r=w.dref;return[[...new Set(d.split(/[;|]/))].filter(Boolean).slice(0,3),r.split(/[;|]/).filter((x,k,a)=>x&&a.indexOf(x)===k).slice(0,3)]};
     for(let i=0;i<n-1;i++){if(i<=skip)continue;const q=info[i],A=lk(R[i]).w,B=lk(R[i+1]).w,S=endS(i);
-      if(B.rb&&!A.rb){let k=i+1,c=0;while(k<n-1&&lk(R[k]).w.rb){if(out[to(R[k])].some(e=>!lk(e).w.rb))c++;k++}man.push({s:S,i,t:'round',x:c,to:nm(k),dst:dst(k)});skip=k-1;continue}
+      if(B.rb&&!A.rb){let k=i+1,c=0;while(k<n-1&&lk(R[k]).w.rb){if(out[to(R[k])].some(e=>!lk(e).w.rb))c++;k++}man.push({s:S,i,t:'round',x:c,o:endS(k-1),to:nm(k),dst:dst(k)});skip=k-1;continue}
       if(q.kind==='split'){const g=smooth(to(R[i])).G,k=g.indexOf(R[i+1]),others=g.filter(e=>e!==R[i+1]).map(lk);const main=!B.link&&others.every(o=>o.w.link)||(!B.link&&others.every(o=>o.w.c>B.c));
         const same=A.c>=3&&B.c>=3&&!B.dest&&Math.abs(q.here)<.45&&!(B.link&&!A.link);if(!main&&!same)man.push({s:S,i,t:B.link&&!A.link?(k?'exitR':'exitL'):(k?'keepR':'keepL'),to:nm(i+1),dst:dst(i+1)})}
       else if(q.kind==='merge'&&A.link&&!B.link&&B.c<2)man.push({s:S,i,t:'merge',to:nm(i+1),dst:[[],[]]});
@@ -213,7 +217,7 @@ function World(roads,meta){
   function miss(p,k,goal){const m=p.man[k];if(!m||m.t==='end'||m.t==='merge')return null;const A=p.R[m.i],B=p.R[m.i+1];
     const alt=out[to(A)].filter(e=>e!==B&&allowed(A,e)&&!(lk(e).w.rb)).sort((a,b)=>(lk(a).w.link-lk(b).w.link)||Math.abs(ang(A,a))-Math.abs(ang(A,b)));
     for(const f of alt){if(Math.abs(ang(A,f))*DEG>60)continue;const r=route([[f,cost(f)]],goal);if(r)return p.R.slice(0,m.i+1).concat(r)}return null}
-  return{links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,route,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H}
+  return{links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,clash,route,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H}
 }
 const xy=(la,lo)=>[(lo-19.015)*111320*Math.cos(50.265*Math.PI/180),-(la-50.265)*111195];
 const api={World,xy,clamp,sst,norm};if(typeof module!=='undefined')module.exports=api;else root.Core=api;

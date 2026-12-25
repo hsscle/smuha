@@ -1,5 +1,5 @@
 // Карта (важка) береться з телефона, код — з мережі, а без інтернету теж з телефона
-const DATA='smuha-map-76ca803e',CODE='smuha-code',HEAVY=/\.(json|png)$|three\.min\.js$/;
+const DATA='smuha-map-b5c194f5',CODE='smuha-code',HEAVY=/\.(json|png)$|three\.min\.js$/;
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('smuha-')&&n!==DATA&&n!==CODE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

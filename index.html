@@ -1,86 +1,84 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8">
 <title>Смуга</title>
-<meta name="claude:search" content="Навігатор зі смугами: 3D-вид на машину згори, реальні дороги Катовіце, Руди-Шльонської, Хожува, Свєнтохловіце, Сосновця і Мисловіце. Показує, у якій смузі їхати, куди перестроїтись, і дає короткі підказки за польськими правилами. Lane guidance navigation, 3D GPS map.">
+<meta name="claude:search" content="Навігатор зі смугами для Катовіце, Руди-Шльонської, Хожува, Свєнтохловіце, Сосновця і Мисловіце. Карта з пошуком адрес, а в дорозі 3D-вид згори на машину: у якій смузі їхати, куди перестроїтись, кого пропустити, короткі підказки за польськими правилами. Lane guidance navigation, 3D GPS map.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Смуга"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1552a6">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Смуга"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f5f5f3">
 <script>window.SMUHA_LIVE=1;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;600;700;800&display=swap">
 <style>
-:root{color-scheme:light;--blue:#1552a6;--deep:#0e3f84;--ink:#14202c;--soft:#5d6a77;--card:#fff;--btn:#e9eef3;--line:#d9dfe5;--red:#d3222a;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
-:root.n{color-scheme:dark;--blue:#143f7d;--deep:#0b2a57;--ink:#e9eff6;--soft:#9fb0c2;--card:#18212d;--btn:#283545;--line:#2f3c4c}
+:root{color-scheme:light;--ink:#000;--soft:rgba(60,60,67,.62);--faint:rgba(60,60,67,.3);--hair:rgba(60,60,67,.16);--fill:rgba(118,118,128,.12);--mat:rgba(250,250,251,.84);--solid:#fff;--blue:#0a7aff;--red:#ff3b30;--amber:#ffcf33;--sh:0 0 0 .5px rgba(0,0,0,.07),0 10px 34px rgba(0,0,0,.17);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--ease:cubic-bezier(.32,.72,0,1);--f:-apple-system,"SF Pro Text",system-ui,"Segoe UI Variable Text","Segoe UI",Inter,sans-serif}
+:root.n{color-scheme:dark;--ink:#fff;--soft:rgba(235,235,245,.62);--faint:rgba(235,235,245,.3);--hair:rgba(120,120,132,.34);--fill:rgba(118,118,128,.26);--mat:rgba(34,34,37,.84);--solid:#1c1c1e;--blue:#0a84ff;--red:#ff453a;--sh:0 0 0 .5px rgba(255,255,255,.09),0 10px 34px rgba(0,0,0,.5)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
-body{margin:0;overflow:hidden;background:#cfe0ea;color:var(--ink);font:600 16px/1.3 Overpass,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
-button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;touch-action:manipulation}
-:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
-[hidden]{display:none!important}
-#v{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.hud{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px))}
-#wrap{top:calc(8px + var(--t))}
-#top{background:var(--blue);color:#fff;border-radius:18px;box-shadow:0 0 0 2px #fff inset,0 8px 24px #0b1c3345;overflow:hidden;padding:2px}
-#m{display:flex;gap:12px;align-items:center;padding:9px 12px 7px 14px}
-#ic svg{display:block;width:52px;height:52px}
-#mt{flex:1}
-#dist{font-size:32px;font-weight:800;line-height:1}
-#what{font-size:17px;line-height:1.2;margin-top:2px}
-#road{font-size:14px;line-height:1.25;opacity:.88;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#then{flex:none;text-align:center;background:#ffffff1f;border-radius:12px;padding:6px 8px 4px;font-size:13px;line-height:1.1;font-weight:600}
-#then svg{display:block;width:30px;height:30px;margin:2px auto 0}
-#lanes{display:flex;background:var(--deep);border-radius:0 0 15px 15px;padding:5px}
-#lanes i{flex:1;display:grid;place-items:center;height:38px;border-right:2px dashed #ffffff3d;color:#ffffff59}
-#lanes i:last-child{border:0}#lanes svg{width:29px;height:31px}#lanes .ok{color:#fff}
-#lanes .on{background:#fff;color:#1552a6;border-radius:10px;border-color:transparent}
-#hint{margin:8px auto 0;width:max-content;max-width:100%;background:var(--card);border-radius:99px;padding:9px 17px 7px;font-weight:700;font-size:16.5px;line-height:1.15;box-shadow:0 4px 14px #0b1c3333;display:flex;gap:9px;align-items:center}
-#hint.go{background:#ffd23e;color:#14202c}#hint.new{background:#14202c;color:#fff}
-#hint b{display:none;width:0;height:0;border:8px solid transparent;flex:none;margin-top:-2px}
-#hint.L b,#hint.R b{display:block;animation:bl .7s steps(2,jump-none) infinite}#hint.L b{border-right:12px solid #17803d;border-left:0}#hint.R b{border-left:12px solid #17803d;border-right:0;order:2}
-@keyframes bl{from{opacity:1}to{opacity:.15}}
-#tip{margin:8px auto 0;background:var(--card);border-radius:16px;box-shadow:0 5px 18px #0b1c333d;display:flex;gap:12px;align-items:center;padding:9px 14px 9px 10px;font-size:16px;line-height:1.22;font-weight:600;animation:in .22s ease-out}
-#tic{flex:none}#tip svg{display:block;width:42px;height:42px}
-@keyframes in{from{opacity:0;transform:translateY(-8px)}}
-#side{position:fixed;right:max(10px,calc(50% - 212px));bottom:calc(174px + var(--b));display:grid;gap:8px;justify-items:center}
-#lim{width:62px;height:62px;border-radius:50%;border:7px solid var(--red);background:#fff;color:#14202c;display:grid;place-items:center;font-size:23px;font-weight:800;padding-top:3px;line-height:1;box-shadow:0 4px 14px #0b1c3333}#lim.no{visibility:hidden}
-#sp{background:var(--card);border-radius:15px;min-width:64px;text-align:center;padding:8px 8px 5px;font-size:27px;line-height:1;font-weight:800;box-shadow:0 4px 14px #0b1c3333}#sp small{display:block;font-size:13px;font-weight:600;color:var(--soft);margin-top:2px}#sp.over{background:var(--red);color:#fff}#sp.over small{color:#fff}
-#left{position:fixed;left:max(10px,calc(50% - 212px));bottom:calc(174px + var(--b));display:grid;gap:8px}
-#left button{width:52px;height:52px;border-radius:16px;background:var(--card);box-shadow:0 4px 14px #0b1c3333;display:grid;place-items:center}#left svg{width:26px;height:26px}
-#gps{background:#14202c;color:#fff;border-radius:12px;font-size:13px;padding:7px 10px 5px;max-width:120px}
-#bot{bottom:calc(8px + max(var(--b) - 10px,0px));background:var(--card);border-radius:20px;box-shadow:0 6px 24px #0b1c3340;padding:12px 12px 9px}
-#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}#nums b{display:block;font-size:26px;font-weight:800;line-height:1.02}#nums span{font-size:13px;color:var(--soft)}#nums div+div{border-left:1px solid var(--line)}#mi.j,#jam.j{color:var(--red)}
-#ctl{display:flex;gap:7px;margin-top:9px}#ctl button{flex:1;height:46px;border-radius:13px;background:var(--btn);font-weight:700;font-size:15px;padding:3px 4px 0}#ctl .s{flex:0 0 46px}#ctl button:disabled{opacity:.45}
-#play svg{width:18px;height:18px;margin-bottom:-1px}
-#cr{font-size:13px;font-weight:500;color:var(--soft);text-align:center;margin:6px 0 0}a{color:inherit}
-.sheet{position:fixed;inset:0;background:var(--card);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(16px + var(--t)) 16px calc(24px + var(--b))}.sheet>div{max-width:460px;margin:auto}
-.sheet h1{font-size:34px;line-height:1.05;font-weight:800;margin:0;color:var(--ink)}.sheet h2{font-size:19px;font-weight:800;margin:22px 0 8px}
-.hd{display:flex;align-items:center;gap:10px;margin-bottom:14px}.hd h1{flex:1}.hd button,.x{height:44px;border-radius:13px;background:var(--btn);padding:3px 14px 0;font-weight:700}
-#q,.k{width:100%;height:54px;border:2px solid var(--line);border-radius:15px;padding:3px 15px 0;font-size:17px;background:var(--card);-webkit-user-select:text;user-select:text}
-.list{display:grid;margin-top:6px}.list button{background:none;text-align:left;padding:12px 4px 10px;border-bottom:1px solid var(--line);font-weight:700;font-size:17px;line-height:1.2}.list small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
-.sheet p{margin:8px 0;font-weight:500;color:var(--soft);font-size:15px;line-height:1.4}.sheet .err{color:var(--red);font-weight:600}
-.big{width:100%;height:54px;border-radius:15px;background:var(--blue);color:#fff;font-weight:800;font-size:17px;padding-top:3px;margin-top:10px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.row .x{height:54px}
-details{border-bottom:1px solid var(--line)}summary{list-style:none;padding:14px 0 12px;font-weight:800;font-size:18px;display:flex;gap:12px;align-items:center;cursor:pointer}summary::-webkit-details-marker{display:none}summary svg{width:36px;height:36px;flex:none}details ul{margin:0 0 14px;padding-left:20px;font-weight:500;line-height:1.42}details li{margin:6px 0}details li b{font-weight:800}
-#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#dfeaf1;color:#14202c;gap:14px;padding:20px}#load h1{margin:0;font-size:46px;font-weight:800;color:#1552a6}#load p{margin:0}#bar{width:230px;height:9px;border-radius:9px;background:#fff;margin:auto;overflow:hidden}#bar i{display:block;height:100%;width:4%;background:#1552a6;transition:width .2s}
-@media(max-height:660px){#ic svg{width:42px;height:42px}#dist{font-size:26px}#m{padding:6px 12px 5px}#lanes i{height:32px}#cr{display:none}#side,#left{bottom:calc(142px + var(--b))}}
-@media(orientation:landscape) and (max-height:500px){.hud{left:10px;transform:none;width:360px}#bot{padding:8px 10px}#cr{display:none}#nums b{font-size:20px}#ctl{margin-top:5px}#ctl button{height:38px}#side{right:12px;bottom:12px}#left{left:auto;right:90px;bottom:12px}#tip{padding:5px 10px}}
+body{margin:0;overflow:hidden;background:#f5f5f3;color:var(--ink);font:400 17px/1.3 var(--f);letter-spacing:-.012em;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit;letter-spacing:inherit;margin:0}button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;text-align:left;transition:transform .18s var(--ease),opacity .18s}button:active{transform:scale(.965);opacity:.72}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}svg{display:block}a{color:inherit}
+.mat{background:var(--mat);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:var(--sh)}
+/* шторка */
+#sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + max(var(--b) - 14px,0px));max-width:460px;margin:auto;height:140px;border-radius:32px;overflow:hidden;transition:height .46s var(--ease)}#sheet.drag{transition:none}
+#grab{position:absolute;top:0;left:0;right:0;height:26px;z-index:3;touch-action:none}#grab::after{content:"";position:absolute;left:50%;top:7px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--faint)}
+.pg{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:22px 18px 18px;animation:fade .28s ease-out}@keyframes fade{from{opacity:0}}
+.fld{display:flex;align-items:center;gap:9px;height:48px;border-radius:15px;background:var(--fill);padding:0 14px;color:var(--soft);font-size:18px;flex:1}.fld svg{width:20px;height:20px;flex:none}
+.top{display:flex;gap:10px;align-items:center}.cir{width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;flex:none}.cir svg{width:22px;height:22px}
+.cir.s{width:34px;height:34px;color:var(--soft)}.cir.s svg{width:15px;height:15px}
+#q{flex:1;border:0;background:none;outline:0;color:var(--ink);height:48px;padding:0;-webkit-user-select:text;user-select:text;-webkit-appearance:none}#q::placeholder{color:var(--soft);opacity:1}#q::-webkit-search-cancel-button{display:none}
+.txt{color:var(--blue);font-size:17px;padding:12px 0 12px 4px}
+.li{display:flex;width:100%;gap:13px;align-items:center;padding:0;border-radius:14px}.li:active{transform:none}.li .d{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}.li .d svg{width:20px;height:20px}.li .c{flex:1;display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:.5px solid var(--hair);min-height:62px}.li:last-child .c{border:0}.li .c span{flex:1}.li b{display:block;font-weight:600;font-size:17px;line-height:1.22;overflow-wrap:anywhere}.li small{display:block;font-size:15px;color:var(--soft);line-height:1.28;margin-top:1px}.li i{font-style:normal;font-size:15px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rs{margin-top:10px}.no{color:var(--soft);font-size:16px;line-height:1.4;margin:14px 2px 2px}
+.ti{display:flex;gap:10px;align-items:flex-start}.ti>div{flex:1}.h1{font-size:27px;font-weight:700;letter-spacing:-.024em;line-height:1.12;overflow-wrap:anywhere;margin:0}.su{font-size:16px;color:var(--soft);margin-top:3px}
+#ct{display:flex;align-items:baseline;gap:10px;margin:16px 0 16px;font-size:18px;color:var(--soft);font-variant-numeric:tabular-nums;flex-wrap:wrap}#ct b{font-size:40px;font-weight:700;letter-spacing:-.035em;line-height:1;color:var(--ink)}#ct .j{color:var(--red);font-weight:600}
+.er{color:var(--red);font-size:16px;line-height:1.35;margin:-4px 0 14px}
+.bt{display:flex;gap:10px}.pri{flex:1;height:56px;border-radius:18px;background:var(--blue);color:#fff;font-weight:600;font-size:19px;text-align:center}.sec{flex:none;height:56px;border-radius:18px;background:var(--fill);font-weight:600;padding:0 20px;text-align:center;color:var(--blue)}button:disabled{opacity:.4}
+.grp{background:var(--fill);border-radius:20px;padding:0 16px;margin-top:16px}.grp .li .c{border-color:var(--hair)}.nt{font-size:15px;color:var(--soft);line-height:1.4;margin:14px 4px}
+.lab{display:block;font-size:15px;color:var(--soft);margin:18px 4px 7px}.k{width:100%;height:52px;border:0;border-radius:16px;padding:0 16px;background:var(--fill);outline:0;-webkit-user-select:text;user-select:text;-webkit-appearance:none}.bt .sec{height:52px;border-radius:16px;flex:none}
+details{border-bottom:.5px solid var(--hair)}details:last-child{border:0}summary{list-style:none;padding:13px 0;font-weight:600;font-size:18px;display:flex;gap:14px;align-items:center;cursor:pointer}summary::-webkit-details-marker{display:none}summary>svg:first-child{width:36px;height:36px;flex:none}summary span{flex:1}summary::after{content:"";width:9px;height:9px;border:solid var(--faint);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);transition:transform .25s var(--ease)}details[open] summary::after{transform:rotate(135deg)}details ul{margin:0 0 16px;padding-left:20px;font-size:17px;line-height:1.42}details li{margin:8px 0}details li b{font-weight:600}
+#loc{position:fixed;right:12px;top:calc(12px + var(--t));width:48px;border-radius:24px;overflow:hidden}#loc button{width:48px;height:48px;display:grid;place-items:center;color:var(--blue)}#loc svg{width:24px;height:24px}
+#osm{position:fixed;left:14px;top:calc(12px + var(--t));font-size:12px;color:var(--soft)}
+#toast{position:fixed;left:50%;top:calc(14px + var(--t));transform:translateX(-50%);border-radius:22px;padding:11px 18px;font-size:16px;font-weight:500;max-width:calc(100% - 140px);text-align:center;animation:pop .34s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.95)}}
+/* у дорозі */
+.w{position:fixed;left:8px;right:8px;max-width:460px;margin:auto}
+#top{top:calc(6px + var(--t))}#card{background:rgba(24,24,27,.88);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(255,255,255,.12) inset,0 12px 36px rgba(0,0,0,.28);color:#fff;border-radius:32px;overflow:hidden}
+#m{display:flex;gap:14px;align-items:center;padding:15px 20px 11px 17px}#ic svg{width:58px;height:58px}#ic,#tic{flex:none}#mt{flex:1}#dist{font-size:42px;font-weight:700;letter-spacing:-.036em;line-height:1;font-variant-numeric:tabular-nums}#dist small{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-left:5px}#road{font-size:19px;font-weight:500;line-height:1.25;margin-top:5px;color:rgba(255,255,255,.86);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pl{display:inline-block;background:#d0242f;color:#fff;font-weight:700;font-size:15px;line-height:1;padding:3.5px 6px;border-radius:5px;margin-right:7px;vertical-align:1.5px;letter-spacing:0}.pl.w3{background:#ffcf33;color:#000}
+#then{flex:none;text-align:center;font-size:13px;color:rgba(255,255,255,.6)}#then svg{width:32px;height:32px;margin:3px auto 0;color:#fff}
+#lanes{margin:0 12px 12px}#lanes svg{width:100%;height:auto}
+#hint{display:flex;gap:11px;align-items:center;margin:0 20px;padding:12px 0 15px;border-top:.5px solid rgba(255,255,255,.16);font-weight:600;font-size:18px;line-height:1.2;color:var(--amber)}#hint.new{color:#fff}#hint u{display:none;text-decoration:none;gap:3px;flex:none}#hint.L u,#hint.R u{display:flex}#hint u i{width:9px;height:9px;border:solid currentColor;border-width:3.500px 3.500px 0 0;border-radius:1.500px;transform:rotate(45deg);animation:run .9s infinite}#hint u i:nth-child(2){animation-delay:.14s}#hint u i:nth-child(3){animation-delay:.28s}#hint.L u{transform:scaleX(-1)}#hint.R u{order:2}@keyframes run{0%,100%{opacity:.25}35%{opacity:1}}
+#tip{display:flex;gap:13px;align-items:center;margin-top:8px;border-radius:26px;padding:11px 18px 11px 12px;font-size:17px;font-weight:500;line-height:1.26;animation:pop .4s var(--ease)}#tic svg{width:50px;height:50px}
+#spd{position:fixed;left:12px;bottom:calc(98px + max(var(--b) - 14px,0px));width:72px;border-radius:26px;padding:7px 7px 9px;text-align:center}.sm #spd{bottom:calc(156px + max(var(--b) - 14px,0px))}#lim{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 6.500px #e0242f inset;background:#fff;color:#000;display:grid;place-items:center;font-size:23px;font-weight:700;letter-spacing:-.04em;line-height:1;margin-bottom:5px}#lim.no{display:none}#sp{font-size:31px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}#sp small{display:block;font-size:12px;font-weight:400;letter-spacing:0;color:var(--soft);margin-top:2px}#sp.over{color:var(--red)}
+#home{position:fixed;right:12px;bottom:calc(98px + max(var(--b) - 14px,0px));height:48px;border-radius:24px;padding:0 18px 0 14px;color:var(--blue);font-weight:600;display:flex;align-items:center;gap:8px;animation:pop .34s var(--ease)}.sm #home{bottom:calc(156px + max(var(--b) - 14px,0px))}#home svg{width:21px;height:21px}
+#bot{bottom:calc(8px + max(var(--b) - 14px,0px));border-radius:32px;padding:13px 13px 13px 22px}#r1{display:flex;align-items:center;gap:20px}#r1 div{font-variant-numeric:tabular-nums}#r1 b{display:block;font-size:27px;font-weight:700;letter-spacing:-.034em;line-height:1.04}#r1 span{font-size:14px;color:var(--soft);white-space:nowrap}#r1 .j{color:var(--red);font-weight:600}#fin{margin-left:auto;width:52px;height:52px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}#fin svg{width:20px;height:20px}
+#ctl{display:flex;gap:8px;margin:11px 0 0 -9px}#ctl button{height:46px;border-radius:16px;background:var(--fill);font-size:16px;font-weight:600;text-align:center;flex:1}#ctl .s{flex:0 0 58px;display:grid;place-items:center}#play svg{width:19px;height:19px}
+#load{position:fixed;inset:0;background:#f5f5f3;color:#000;display:grid;place-content:center;justify-items:center;gap:0;transition:opacity .5s}#load img{width:104px;height:104px;border-radius:24px;box-shadow:0 14px 40px rgba(10,90,200,.28)}#load h1{margin:20px 0 0;font-size:30px;font-weight:700;letter-spacing:-.03em}#lt{margin:5px 0 22px;font-size:16px;color:rgba(60,60,67,.62);max-width:280px;text-align:center}#bar{height:5px;width:180px;border-radius:3px;background:rgba(118,118,128,.18);overflow:hidden}#bar i{display:block;height:100%;width:4%;background:#0a7aff;border-radius:3px;transition:width .3s}
+@media(max-height:690px){#dist{font-size:34px}#dist small{font-size:22px}#ic svg{width:48px;height:48px}#m{padding:11px 18px 8px 15px}#road{font-size:17px}#hint{font-size:17px;padding:9px 0 12px}#tip{font-size:16px;padding:8px 16px 8px 10px}#tic svg{width:42px;height:42px}}
+@media(min-width:700px){#sheet,.w{left:14px;right:auto;width:400px;margin:0}#top{top:14px}#sheet{bottom:14px}#bot{bottom:14px}#spd{left:430px;bottom:14px}.sm #spd{bottom:14px}#home,.sm #home{bottom:16px}}
+@media(orientation:landscape) and (max-height:480px){.w,#sheet{left:calc(8px + env(safe-area-inset-left,0px));right:auto;width:330px;margin:0}#dist{font-size:30px}#ic svg{width:42px;height:42px}#m{padding:8px 14px 5px 12px}#lanes{margin:0 60px 8px}#spd,.sm #spd{left:auto;right:12px;bottom:10px}#home,.sm #home{right:96px;bottom:12px}#bot{padding:8px 8px 8px 18px}#r1 b{font-size:22px}#fin{width:44px;height:44px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.mat,#card{-webkit-backdrop-filter:none;backdrop-filter:none}.mat{background:var(--solid)}#card{background:#1c1c1e}}
 </style></head><body>
-<canvas id="v" aria-label="Дорога попереду, вид на машину згори"></canvas>
+<canvas id="v" hidden aria-label="Дорога попереду, вид на машину згори"></canvas>
+<canvas id="map" aria-label="Карта Катовіце й околиць"></canvas>
+<div id="br" hidden>
+<div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+<div id="loc" class="mat"><button id="me" aria-label="Де я"></button></div>
+<div id="toast" class="mat" role="status" hidden></div>
+<div id="sheet" class="mat"><div id="grab"></div>
+<div class="pg" id="p-idle"><div class="top"><button class="fld" id="ask"></button><button class="cir" id="mn" aria-label="Меню"></button></div><div class="rs" id="rec"></div></div>
+<div class="pg" id="p-find" hidden><div class="top"><label class="fld" id="fl"><input id="q" type="search" placeholder="Куди їдемо?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Пошук"></label><button class="txt" id="srx">Скасувати</button></div><div class="rs" id="res"></div></div>
+<div class="pg" id="p-place" hidden><div class="ti"><div><h1 class="h1" id="cn"></h1><div class="su" id="cs"></div></div><button class="cir s" id="cx" aria-label="Закрити"></button></div><div id="ct"></div><p class="er" id="err" hidden></p><div class="bt"><button class="pri" id="go">Поїхали</button><button class="sec" id="simb">Симуляція</button></div></div>
+<div class="pg" id="p-menu" hidden><div class="ti"><div><h1 class="h1">Смуга</h1></div><button class="cir s bk" aria-label="Закрити"></button></div><div class="grp" id="ml"></div><p class="nt">Постав телефон у тримач до того, як рушиш. Знаки, розмітка і світлофори завжди головніші за підказки: карта може відставати від дороги.</p></div>
+<div class="pg" id="p-keys" hidden><div class="ti"><div><h1 class="h1">Затори</h1><div class="su" id="ks"></div></div><button class="cir s bk" aria-label="Закрити"></button></div><label class="lab" for="kt">Ключ TomTom</label><div class="bt"><input class="k" id="kt" type="password" autocomplete="off"><button class="sec" data-k="tomtom">Зберегти</button></div><label class="lab" for="kg">Ключ Google, якщо є</label><div class="bt"><input class="k" id="kg" type="password" autocomplete="off"><button class="sec" data-k="google">Зберегти</button></div><p class="nt">Ключі лишаються тільки на цьому телефоні. Вставити їх треба один раз.</p></div>
+<div class="pg" id="p-rules" hidden><div class="ti"><div><h1 class="h1">Правила</h1></div><button class="cir s bk" aria-label="Закрити"></button></div><div class="grp" id="rl"></div><p class="nt">За Prawo o ruchu drogowym і розпорядженням про знаки та сигнали, стан на грудень 2026.</p></div>
+</div></div>
 <div id="ui" hidden>
-<div class="hud" id="wrap"><div id="top"><div id="m"><span id="ic"></span><div id="mt"><div id="dist"></div><div id="what"></div><div id="road"></div></div><div id="then" hidden><span>потім</span><span id="ti"></span></div></div><div id="lanes"></div></div><div id="hint" role="status"><b></b><span id="ht"></span></div><div id="tip" hidden><span id="tic"></span><span id="tt"></span></div></div>
-<div id="left"><span id="gps" hidden>Слабкий GPS</span><button id="cam" aria-label="Висота камери"></button></div>
-<div id="side"><div id="lim" aria-label="Обмеження швидкості"></div><div id="sp"><span id="spn">0</span><small>км/год</small></div></div>
-<div class="hud" id="bot"><div id="nums"><div><b id="eta"></b><span>прибуття</span></div><div><b id="km"></b><span>км</span></div><div><b id="mi"></b><span id="jam">хв</span></div></div><div id="ctl"></div>
-<p id="cr"><span id="crs"></span>Карта © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p></div>
+<div id="top" class="w"><div id="card"><div id="m"><span id="ic"></span><div id="mt"><div id="dist"></div><div id="road"></div></div><div id="then" hidden>потім<span id="ti"></span></div></div><div id="lanes"></div><div id="hint" role="status" hidden><u><i></i><i></i><i></i></u><span id="ht"></span></div></div><div id="tip" class="mat" hidden><span id="tic"></span><span id="tt"></span></div></div>
+<div id="spd" class="mat"><div id="lim" aria-label="Обмеження швидкості"></div><div id="sp"><span id="spn">0</span><small>км/год</small></div></div>
+<button id="home" class="mat" hidden></button>
+<div id="bot" class="w mat"><div id="r1"><div><b id="eta"></b><span>прибуття</span></div><div><b id="mi"></b><span id="jam">хв</span></div><div><b id="km"></b><span id="kml">км</span></div><button id="fin" aria-label="Завершити поїздку"></button></div><div id="ctl"></div></div>
 </div>
-<div class="sheet" id="start" hidden><div><div class="hd"><h1>Куди їдемо?</h1><button id="toRules">Правила</button></div>
-<div id="srch"><input id="q" type="search" placeholder="Адреса або місце" autocomplete="off" enterkeyhint="search" aria-label="Адреса або місце"></div><p class="err" id="err" hidden></p><div class="list" id="res"></div>
-<h2 id="rh">Швидкий вибір</h2><div class="list" id="quick"></div><div id="from" hidden><h2>Звідки</h2><div class="list" id="fl"></div></div>
-<div id="keys"><h2>Живі затори</h2><p id="ks"></p><label for="kt">Ключ TomTom</label><div class="row"><input class="k" id="kt" type="password" autocomplete="off" placeholder="Встав сюди"><button class="x" data-k="tomtom">Зберегти</button></div><label for="kg" style="display:block;margin-top:12px">Ключ Google, необов’язково</label><div class="row"><input class="k" id="kg" type="password" autocomplete="off" placeholder="Встав сюди"><button class="x" data-k="google">Зберегти</button></div><p>Ключі лишаються тільки на цьому телефоні.</p></div>
-<button class="big" id="demo">Подивитись приклад без GPS</button>
-<p>Постав телефон у тримач. Знаки, розмітка і світлофори завжди головніші за підказки: карта може відставати від дороги.</p></div></div>
-<div class="sheet" id="rules" hidden><div><div class="hd"><h1>Правила</h1><button id="rulesX">Назад</button></div><div id="rl"></div><p>За Prawo o ruchu drogowym і розпорядженням про знаки та сигнали, стан на грудень 2026.</p></div></div>
-<div id="load"><h1>Смуга</h1><p id="lt">Завантажую дороги</p><div id="bar"><i></i></div></div>
+<div id="load"><img id="lg" alt=""><h1>Смуга</h1><p id="lt">Завантажую карту</p><div id="bar"><i></i></div></div>
 <script src="three.min.js"></script>
-<script src="core.js"></script><script src="view.js"></script><script src="rules.js"></script><script src="tracker.js"></script><script src="traffic.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="car.js"></script><script src="view.js"></script><script src="map2d.js"></script><script src="find.js"></script><script src="yield.js"></script><script src="rules.js"></script><script src="tracker.js"></script><script src="traffic.js"></script><script src="app.js"></script>
 </body></html>
