@@ -1,5 +1,5 @@
 // Карта (важка) береться з телефона, код — з мережі, а без інтернету теж з телефона
-const DATA='smuha-map-9aae1d86',CODE='smuha-code',HEAVY=/\.(json|png)$|three\.min\.js$/;
+const DATA='smuha-map-6de487c8',CODE='smuha-code',HEAVY=/\.(json|png)$|three\.min\.js$/;
 const MAP=['roads','meta','ctl','green','land','big','buildings','rails','lamps','addr','poi','towns','park','srv','bays'].map(f=>f+'.json').concat('three.min.js');
 // нова карта качається у фоні цілою; поки не докачалась, працює попередня
 self.addEventListener('install',e=>e.waitUntil(caches.open(DATA).then(c=>c.addAll(MAP)).then(()=>self.skipWaiting())));
