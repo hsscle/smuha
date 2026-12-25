@@ -6,7 +6,7 @@ function Map2D(cv,W,D,on){
   let pkB=[],C=DAY,cx=469,cz=567,k=.045,vw=0,vh=0,dp=1,dirty=true,L=[],lk=0,lr=0,lt=0,route=null,pin=null,me=null,beam=null,stop=[],org=null,pk=null,pc=new Map(),alt=[],vel=[0,0],anim=null,rot=0,ca=1,sa=0;const spin=a=>{rot=Math.atan2(Math.sin(a),Math.cos(a));ca=Math.cos(rot);sa=Math.sin(rot)};
   const cells=new Map(),cell=(i,j)=>{const q=i+','+j;return cells.get(q)||cells.set(q,{r:{},n:[],b:null,B:[],p:[]}).get(q)};
   let hn=null;const big={};// великі дороги одним шляхом
-  for(let i=0;i<W.base;i++){const l=W.links[i],c=l.w.c,P=l.pts,add=p=>{p.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)p.lineTo(P[i][0],P[i][1])};if(c<4&&!l.w.link)add(big[c]||(big[c]=new Path2D()));const m=P[P.length>>1],q=cell(Math.floor(m[0]/CS),Math.floor(m[1]/CS)),t=c+(l.w.link?.5:0);add(q.r[t]||(q.r[t]=new Path2D()));if(l.w.name&&l.len>45)q.n.push(l)}
+  for(let i=0;i<W.base;i++){const l=W.links[i],c=l.w.c,P=l.pts,add=p=>{p.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)p.lineTo(P[i][0],P[i][1])};if(c<4&&!l.w.link)add(big[c]||(big[c]=new Path2D()));const m=P[P.length>>1],q=cell(Math.floor(m[0]/CS),Math.floor(m[1]/CS)),t=c+(l.w.link?.5:0);{const g=l.w.lv<0?(q.u||(q.u={})):q.r;add(g[t]||(g[t]=new Path2D()))}if(l.w.name&&l.len>45)q.n.push(l)}
   for(const b of D.blds)cell(Math.floor(b[1]/10/CS),Math.floor(b[2]/10/CS)).B.push(b);
   for(const p of D.poi)if(!p[6])cell(Math.floor(p[2]/CS),Math.floor(p[3]/CS)).p.push(p);
   const gp=[new Path2D(),new Path2D(),new Path2D()];for(const g of D.green){const p=gp[g[0]];p.moveTo(g[1]/10,g[2]/10);for(let i=3;i<g.length;i+=2)p.lineTo(g[i]/10,g[i+1]/10);p.closePath()}
@@ -55,7 +55,9 @@ function Map2D(cv,W,D,on){
     const wd=t=>{const q=Math.floor(t),m=[13,12,9,8,7,6,5.5,4.500][q]*(t%1?.6:1),px=[4.2,4,3.2,2.6,2,1.6,1.4,1.2][q]*(t%1?.7:1)*Math.min(1.25,Math.max(.62,k*9));return Math.max(px/k,m)};
     const rd=(t,p,cas)=>{const q=Math.floor(t),w=wd(t);c.lineWidth=cas?w+(k<.05?1.3:2)/k:w;c.strokeStyle=cas?(q===0?C.b0:q===1?C.b1:q===2?C.b2:C.ca):(q===0?C.c0:q===1?C.c1:q===2?C.c2:C.rd);c.stroke(p)};
     if(k<=.05)for(const cas of[1,0])for(const t of[3,2,1,0])big[t]&&!(t===3&&k<.024)&&rd(t,big[t],cas);
-    else{const ts=[7,6,5,4.5,4,3.5,3,2.5,2,1.5,1,.5,0].filter(t=>t<4.6||(t<5.6?k>.1:t<6.6?k>.13:k>.28));for(const cas of[1,0])for(const t of ts){if(cas&&t>4.6&&k<.22)continue;for(const q of V)if(q.r[t])rd(t,q.r[t],cas)}}
+    else{const ts=[7,6,5,4.5,4,3.5,3,2.5,2,1.5,1,.5,0].filter(t=>t<4.6||(t<5.6?k>.1:t<6.6?k>.13:k>.28));// тунелі: бліді, з пунктирним краєм, під рештою доріг
+      for(const q of V)if(q.u)for(const t in q.u){if(!ts.includes(+t))continue;if(k<=.12){rd(+t,q.u[t],1);rd(+t,q.u[t],0);continue}const w=wd(+t),n=Math.floor(t);c.lineCap='butt';c.setLineDash([7/k,5/k]);c.lineWidth=w+2.6/k;c.strokeStyle=C.tx;c.globalAlpha=.34;c.stroke(q.u[t]);c.setLineDash([]);c.globalAlpha=1;c.lineWidth=w;c.strokeStyle=C.bg;c.stroke(q.u[t]);c.globalAlpha=.42;c.strokeStyle=n===0?C.c0:n===1?C.c1:n===2?C.c2:C.rd;c.stroke(q.u[t]);c.globalAlpha=1;c.lineCap='round'}
+      for(const cas of[1,0])for(const t of ts){if(cas&&t>4.6&&k<.22)continue;for(const q of V)if(q.r[t])rd(t,q.r[t],cas)}}
     // проїзди парковок і дворів: тонкі білі лінії, видно зблизька
     if(k>.3&&W.srv){const p=pcs();c.lineWidth=Math.max(1.1/k,k>.8?3.6:2.6);c.strokeStyle=C.sv;c.globalAlpha=k<.5?.65:1;for(const q of p)c.stroke(q);c.globalAlpha=1}
     // місця, де можна стати: плями стоянок і смужки вздовж вулиць

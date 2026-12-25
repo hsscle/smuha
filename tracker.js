@@ -18,7 +18,9 @@ function Tracker(W,on={}){
   T.goal=()=>goal;
   // зупинки по дорозі: новий список, а за потреби й нова кінцева точка
   T.stop=(v,g)=>{const o=T.via,og=goal;T.via=v||[];if(g)goal=g;const q=T.last&&find(T.last,null);if(!q||T.via.length&&!(q.r.vias||[]).length){T.via=o;goal=og;return false}use(q,T.last);return true};
-  T.fix=f=>{T.last=f;tFix=clock;T.weak=f.acc>45;if(!T.map||T.done)return;
+  // тунель чи дорога під будинком: супутників не видно, тому неточним точкам не віримо і ведемо далі з тією ж швидкістю
+  T.dark=()=>{if(!T.car)return false;const w=W.lk(T.car.laneAt(T.s)[0]).w;return w.lv<0||!!w.un};
+  T.fix=f=>{if(T.map&&!T.done&&f.acc>20&&T.dark()){if(clock-tFix<100&&f.v>.7)T.v+=(f.v-T.v)*.4;return}T.last=f;tFix=clock;T.weak=f.acc>45;if(!T.map||T.done)return;
     const v=f.v==null?T.v:f.v;T.v+=(v-T.v)*.6;if(v<.5)T.v=0;const age=clamp(f.age||0,0,2),w=Math.max(90,v*7+60);
     const pm=W.project(T.map,f.x,f.z,T.sm-60,T.sm+w),mv=v>2.5&&f.hd!=null,dh=h=>mv?Math.abs(norm(h-f.hd)):0;
     let pc=pm;
@@ -36,7 +38,7 @@ function Tracker(W,on={}){
     P.ev+=e;P.n++;const past=T.sm-P.at;
     if(P.ev>EV||(past>220&&pm.dist<pc.dist)){const o=disp();T.car=T.map;T.s=T.sm=pm.s;T.pend=null;alt=null;err=errM=0;blend(o)}
     else if(P.ev<-EV||past>220){const o=disp(),t=P.t;T.map=T.car;T.s=T.sm=pc.s;T.pend=null;alt=null;err=errM=0;blend(o);changed(T.map);say(/exit|keep/.test(t)?"З’їзд позаду, веду далі":'Поворот позаду, веду далі')}}
-  T.tick=dt=>{clock+=dt;if(!T.map||T.done)return;const quiet=clock-tFix;if(quiet>5)T.weak=true;const v=quiet>25?0:T.v;
+  T.tick=dt=>{clock+=dt;if(!T.map||T.done)return;const quiet=clock-tFix;const dk=quiet>5&&T.dark();if(quiet>5)T.weak=!dk;const v=quiet>(dk?110:25)?0:T.v;
     const go=(k,e)=>{const c=clamp(e/1.3,-v,25)*dt;return[Math.max(0,v*dt+c),e-c]};
     let d;[d,err]=go('s',err);T.s=clamp(T.s+d,0,T.car.len);if(T.pend){[d,errM]=go('m',errM);T.sm=clamp(T.sm+d,0,T.map.len)}else{T.sm=T.s;errM=err}
     const k=Math.exp(-dt*1.1);T.off[0]*=k;T.off[1]*=k;

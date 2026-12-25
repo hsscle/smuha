@@ -8,7 +8,7 @@ W=[];skip=C.Counter()
 for e in L('service'):
     g=e['tags']
     if g.get('access') in('no','private','permit','delivery','emergency','forestry','agricultural') and g.get('motor_vehicle') not in('yes','customers','destination') or g.get('motor_vehicle') in('no','private') or g.get('motorcar') in('no','private') or g.get('vehicle') in('no','private'):skip['закрито']+=1;continue
-    if g.get('service') in('emergency_access','bus','spur') or g.get('bus')=='designated' or g.get('area')=='yes' or g.get('tunnel') not in(None,'no','building_passage') and g.get('service')!='parking_aisle':skip['інше']+=1;continue
+    if g.get('service') in('emergency_access','bus','spur') or g.get('bus')=='designated' or g.get('area')=='yes' :skip['інше']+=1;continue
     if 'geometry' not in e or len(e['nodes'])<2:continue
     W.append(e)
 use=C.Counter()
@@ -45,7 +45,7 @@ for e in W:
         if k>0:rdp(a,k);o.append(Q[k]);rdp(k,b)
     ke=[i for i,q in enumerate(Q) if i in(0,len(Q)-1) or use[q[0]]>1 or q[0] in nid]
     for a,b in zip(ke,ke[1:]):rdp(a,b);o.append(Q[b])
-    fl=(1 if ow in('yes','1','true','-1') else 0)|KN.get(g.get('service'),0)<<1|(8 if g.get('access') in('customers','destination') else 0)
+    fl=(1 if ow in('yes','1','true','-1') else 0)|KN.get(g.get('service'),0)<<1|(8 if g.get('access') in('customers','destination') else 0)|(16 if g.get('tunnel','no')!='no' or g.get('covered','no')!='no' or str(g.get('layer','')).startswith('-') else 0)
     ways.append([fl]+[N(i,p) for i,p in o])
 J=lambda o:json.dumps(o,separators=(',',':'))
 _m=json.load(open('site/meta.json'))[1]
