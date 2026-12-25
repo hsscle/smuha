@@ -1,0 +1,48 @@
+// Де машина насправді: GPS -> місце на маршруті, роздвоєння, пропущені повороти
+(function(root){
+const C=root.Core||require('./core.js'),{clamp,norm}=C,hyp=Math.hypot;
+function Tracker(W,on={}){
+  const say=on.say||(()=>{}),changed=on.route||(()=>{});
+  const T={map:null,car:null,s:0,sm:0,v:0,off:[0,0],pend:null,snap:true,weak:false,lost:false,done:false,last:null};
+  const EV=1.5;let goal=null,bias=null,err=0,errM=0,bad=0,alt=null,tFix=0,tRe=-99,clock=0;
+  const disp=()=>{const p=W.pose(T.car,T.s);return[p.x+T.off[0],p.z+T.off[1]]};
+  function blend(old){const p=W.pose(T.car,T.s),d=[old[0]-p.x,old[1]-p.z];if(hyp(...d)<70)T.off=d;else{T.off=[0,0];T.snap=true}}
+  function find(f,b){const E=W.edgesNear(f.x,f.z,f.v>2?f.hd:null,60).slice(0,5);if(!E.length)return null;
+    const best=E[0].score,S=E.filter(e=>e.score<best+9);const r=W.route(S.map(e=>[e.e,W.cost(e.e)*(1-e.s/W.lk(e.e).len)+(e.score-best)*1.2]),goal,b);if(!r)return null;
+    const h=E.find(e=>e.e===r[0]);return{r,from:Math.min(h.s,W.lk(r[0]).len*.97)}}
+  function use(q,f){const old=T.car?disp():null;T.map=T.car=W.plan(q.r,{from:q.from,v:f.v||0});T.s=T.sm=0;err=errM=0;T.pend=alt=null;bad=0;T.lost=false;T.done=false;if(old)blend(old);else{T.off=[0,0];T.snap=true}changed(T.map)}
+  T.start=(g,f,b=null)=>{goal=g;T.last=f;T.v=f.v||0;T.car=null;const q=find(f,b);if(!q)return false;use(q,f);tFix=clock;return true};
+  // новий маршрут (об'їзд затору): b = множник ціни ребра
+  T.along=b=>{if(!T.last||T.pend)return null;const q=find(T.last,b);return q?{q,plan:W.plan(q.r,{from:q.from,v:T.v})}:null};
+  T.take=n=>use(n.q,T.last);
+  T.goal=()=>goal;
+  T.fix=f=>{T.last=f;tFix=clock;T.weak=f.acc>45;if(!T.map||T.done)return;
+    const v=f.v==null?T.v:f.v;T.v+=(v-T.v)*.6;if(v<.5)T.v=0;const age=clamp(f.age||0,0,2),w=Math.max(90,v*7+60);
+    const pm=W.project(T.map,f.x,f.z,T.sm-60,T.sm+w),mv=v>2.5&&f.hd!=null,dh=h=>mv?Math.abs(norm(h-f.hd)):0;
+    let pc=pm;
+    if(T.pend){pc=W.project(T.car,f.x,f.z,T.s-60,T.s+w);decide(f,pm,pc,dh)}
+    if(!T.pend)pc=W.project(T.map,f.x,f.z,T.sm-60,T.sm+w);
+    const set=(cur,p)=>{const e=p.s+v*age-cur;return v<.7&&Math.abs(e)<15?0:e};
+    if(pc.dist<60){err=set(T.s,pc);errM=T.pend&&pm.dist<60?set(T.sm,pm):err;if(Math.abs(err)>90){const o=disp();T.s=clamp(T.s+err,0,T.car.len);if(!T.pend)T.sm=T.s;err=errM=0;blend(o)}}
+    const lim=Math.max(24,f.acc*1.2+14),far=Math.min(pm.dist,pc.dist)>lim||(mv&&v>4&&Math.min(dh(pm.h),dh(pc.h))>1&&Math.min(pm.dist,pc.dist)>9);
+    let other=false;if(!far&&!T.pend&&pm.dist>10){const E=W.edgesNear(f.x,f.z,mv?f.hd:null,40)[0];if(E&&E.d+6.5<pm.dist){const[ci]=W.locate(T.map,T.sm);other=!T.map.R.slice(Math.max(0,ci-2),ci+5).some(e=>e>>1===E.e>>1)}}
+    bad=far||other?bad+1:Math.max(0,bad-1);if(bad>=3&&clock-tRe>5){tRe=clock;const q=find(f,null);if(q){use(q,f);say('Перебудував маршрут')}else T.lost=true}};
+  // роздвоєння: з'їзд показуємо тільки коли GPS підтвердив, що ти на ньому
+  function decide(f,pm,pc,dh){const P=T.pend,a=W.pose(T.map,pm.s),b=W.pose(T.car,pc.s),sep=hyp(a.x-b.x,a.z-b.z),ha=Math.abs(norm(pm.h-pc.h));let e=0;
+    if(sep>5)e+=clamp((pc.dist-pm.dist)/Math.max(sep,f.acc*.8),-1,1)*Math.min(1,sep/12);
+    if(ha>.06&&f.v>2.5&&f.hd!=null)e+=clamp((dh(pc.h)-dh(pm.h))/Math.max(ha,.12),-1,1)*.8;
+    P.ev+=e;P.n++;const past=T.sm-P.at;
+    if(P.ev>EV||(past>220&&pm.dist<pc.dist)){const o=disp();T.car=T.map;T.s=T.sm=pm.s;T.pend=null;alt=null;err=errM=0;blend(o)}
+    else if(P.ev<-EV||past>220){const o=disp(),t=P.t;T.map=T.car;T.s=T.sm=pc.s;T.pend=null;alt=null;err=errM=0;blend(o);changed(T.map);say(/exit|keep/.test(t)?"З'їзд проїхали, веду далі":'Поворот проїхали, веду далі')}}
+  T.tick=dt=>{clock+=dt;if(!T.map||T.done)return;const quiet=clock-tFix;if(quiet>5)T.weak=true;const v=quiet>25?0:T.v;
+    const go=(k,e)=>{const c=clamp(e/1.3,-v,25)*dt;return[Math.max(0,v*dt+c),e-c]};
+    let d;[d,err]=go('s',err);T.s=clamp(T.s+d,0,T.car.len);if(T.pend){[d,errM]=go('m',errM);T.sm=clamp(T.sm+d,0,T.map.len)}else{T.sm=T.s;errM=err}
+    const k=Math.exp(-dt*1.1);T.off[0]*=k;T.off[1]*=k;
+    if(!T.pend){const i=T.map.man.findIndex(m=>m.s>T.sm-2&&m.t!=='merge'),m=T.map.man[i];
+      if(m&&m.t!=='end'&&m.t!=='round'&&m.s-T.sm<140){if(!alt||alt.m!==m){const r=W.miss(T.map,i,goal);alt={m,r}}
+        const split=/exit|keep/.test(m.t);if(alt.r&&m.s-T.sm<(split?8:13)&&(split||v>9.5)){const o=disp(),[ei,ds]=W.locate(T.map,T.sm),ln=T.map.laneAt(T.sm)[1];
+          T.car=W.plan(alt.r.slice(ei),{from:ds,lane:ln,v:T.v});T.s=W.project(T.car,...o,0,60).s;T.pend={at:m.s,ev:0,n:0,t:m.t};blend(o)}}
+      if(T.map.len-T.sm<28&&T.v<9){T.done=true;say('Приїхали')}}};
+  return T}
+if(typeof module!=='undefined')module.exports=Tracker;else root.Tracker=Tracker;
+})(this);
