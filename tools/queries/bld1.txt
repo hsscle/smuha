@@ -1,0 +1,1 @@
+[out:json][timeout:120];way["building"](50.195,18.94,50.242,19.09);out tags geom;

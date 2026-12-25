@@ -1,0 +1,28 @@
+name: Свіжа карта
+# Щопонеділка вночі: дороги, знаки, камери й місця з OpenStreetMap. Не пройшла перевірка, лишається стара карта.
+on:
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: map
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/update.sh
+      - name: Зберегти
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add '*.json' sw.js mapdate.txt
+          if git diff --cached --quiet; then echo 'Змін немає'; exit 0; fi
+          git config user.name 'Смуга, оновлення карти'
+          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
+          git commit -qm "Свіжа карта $(date +%F)"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

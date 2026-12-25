@@ -1,0 +1,3 @@
+[out:json][timeout:90];
+(relation["shop"]["name"](50.195,18.79,50.335,19.24);relation["building"]["name"](50.195,18.79,50.335,19.24);relation["amenity"~"^(hospital|university|college|school|parking|theatre|cinema|bus_station)$"](50.195,18.79,50.335,19.24);relation["leisure"](50.195,18.79,50.335,19.24);relation["tourism"]["name"](50.195,18.79,50.335,19.24);relation["landuse"~"^(industrial|retail|commercial|railway|cemetery)$"](50.195,18.79,50.335,19.24);relation["natural"="water"]["name"](50.195,18.79,50.335,19.24);relation["railway"="station"](50.195,18.79,50.335,19.24););
+out body geom;

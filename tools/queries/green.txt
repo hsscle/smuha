@@ -1,0 +1,2 @@
+[out:json][timeout:170];
+(way["landuse"="forest"](50.195,18.79,50.335,19.24);way["natural"~"^(wood|water)$"](50.195,18.79,50.335,19.24);way["leisure"="park"](50.195,18.79,50.335,19.24););out tags geom;

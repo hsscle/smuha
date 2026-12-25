@@ -32,6 +32,8 @@ function Find(addr,poi,towns,big=[]){
     out.sort((a,b)=>b[0]-a[0]);const R=[],seen=new Set();for(const[,e]of out){let o;if(e.k==='s'){if(no){const[i,x]=num(e.r,no);o={name:e.name+' '+e.r[i],sub:e.city+(x?'':', найближчий номер'),x:e.r[i+1],z:e.r[i+2]}}else o={name:e.name,sub:e.city?'вулиця, '+e.city:'вулиця',x:e.x,z:e.z}}else o={name:e.name,sub:e.k==='t'?e.city:[e.in,e.sub,e.city].filter(Boolean).join(', ')||'',x:e.x,z:e.z,cat:e.cat};
       const k=o.name+'|'+o.sub+(o.sub?'':Math.round(o.x/300)+','+Math.round(o.z/300));if(seen.has(k))continue;seen.add(k);if((e.k==='p'||e.k==='b')&&(!e.sub||!e.city)){const q=at(o.x,o.z,140);o.sub=[e.in,q?[q.name,q.sub||town(o.x,o.z)].join(', '):town(o.x,o.z)].filter(Boolean).join(', ')}else if(e.k==='s'&&!e.city)o.sub=(no?'':'вулиця, ')+town(o.x,o.z);R.push(o);if(R.length>=max)break}return R}
   function at(x,z,R=90){let b=null,bd=R;const cx=Math.floor(x/80),cz=Math.floor(z/80);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const[r,k]of grid.get(gk(cx+i,cz+j))||[]){const d=Math.hypot(r[k+1]-x,r[k+2]-z);if(d<bd){bd=d;b=[r,k]}}return b?{name:b[0][0]+' '+b[0][b[1]],sub:b[0][1]||town(x,z)}:null}
-  return{search,at,fold,town}}
+  // усі місця одного виду: для «заїхати по дорозі»
+  function cat(k){const N={7:'Паркінг',13:'Зарядна станція',1:'Заправка'},o=[];for(const e of E)if(e.cat===k&&(e.k==='b'||e.k==='p'&&!e.dup)&&!e.in)o.push({name:e.name,x:e.x,z:e.z,cat:k,sub:e.sub||''});for(const b of big)if(b[0]===k&&!b[1]&&N[k]&&(k!==7||b[3]>900))o.push({name:N[k],x:b[4]/10,z:b[5]/10,cat:k,sub:b[6]||''});return o}
+  return{search,at,fold,town,cat}}
 if(typeof module!=='undefined')module.exports=Find;else root.Find=Find;
 })(this);

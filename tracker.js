@@ -3,12 +3,12 @@
 const C=root.Core||require('./core.js'),{clamp,norm}=C,hyp=Math.hypot;
 function Tracker(W,on={}){
   const say=on.say||(()=>{}),changed=on.route||(()=>{});
-  const T={map:null,car:null,s:0,sm:0,v:0,off:[0,0],pend:null,snap:true,weak:false,lost:false,done:false,last:null};
+  const T={map:null,car:null,s:0,sm:0,v:0,off:[0,0],pend:null,snap:true,weak:false,lost:false,done:false,last:null,via:null,pin:null};
   const EV=1.5;let goal=null,bias=null,err=0,errM=0,bad=0,alt=null,tFix=0,tRe=-99,clock=0;
   const disp=()=>{const p=W.pose(T.car,T.s);return[p.x+T.off[0],p.z+T.off[1]]};
   function blend(old){const p=W.pose(T.car,T.s),d=[old[0]-p.x,old[1]-p.z];if(hyp(...d)<70)T.off=d;else{T.off=[0,0];T.snap=true}}
   function find(f,b){const E=W.edgesNear(f.x,f.z,f.v>2?f.hd:null,60).slice(0,5);if(!E.length)return null;
-    const best=E[0].score,S=E.filter(e=>e.score<best+9);const r=W.route(S.map(e=>[e.e,W.cost(e.e)*(1-e.s/W.lk(e.e).len)+(e.score-best)*1.2]),goal,b);if(!r)return null;
+    const best=E[0].score,S=E.filter(e=>e.score<best+9);const st=S.map(e=>[e.e,W.cost(e.e)*(1-e.s/W.lk(e.e).len)+(e.score-best)*1.2]);b=b||T.pin;const r=(T.via?W.routeVia(st,T.via,goal,b):null)||W.route(st,goal,b);if(!r)return null;
     const h=E.find(e=>e.e===r[0]);return{r,from:Math.min(h.s,W.lk(r[0]).len*.97)}}
   function use(q,f){const old=T.car?disp():null;T.map=T.car=W.plan(q.r,{from:q.from,v:f.v||0});T.s=T.sm=0;err=errM=0;T.pend=alt=null;bad=0;T.lost=false;T.done=false;if(old)blend(old);else{T.off=[0,0];T.snap=true}changed(T.map)}
   T.start=(g,f,b=null)=>{goal=g;T.last=f;T.v=f.v||0;T.car=null;const q=find(f,b);if(!q)return false;use(q,f);tFix=clock;return true};
@@ -16,6 +16,8 @@ function Tracker(W,on={}){
   T.along=b=>{if(!T.last||T.pend)return null;const q=find(T.last,b);return q?{q,plan:W.plan(q.r,{from:q.from,v:T.v})}:null};
   T.take=n=>use(n.q,T.last);
   T.goal=()=>goal;
+  // зупинка по дорозі: додати, замінити або прибрати
+  T.stop=v=>{const o=T.via;T.via=v;if(!T.last)return false;const q=find(T.last,null);if(!q||v&&!q.r.via){T.via=o;return false}use(q,T.last);return true};
   T.fix=f=>{T.last=f;tFix=clock;T.weak=f.acc>45;if(!T.map||T.done)return;
     const v=f.v==null?T.v:f.v;T.v+=(v-T.v)*.6;if(v<.5)T.v=0;const age=clamp(f.age||0,0,2),w=Math.max(90,v*7+60);
     const pm=W.project(T.map,f.x,f.z,T.sm-60,T.sm+w),mv=v>2.5&&f.hd!=null,dh=h=>mv?Math.abs(norm(h-f.hd)):0;
@@ -38,10 +40,10 @@ function Tracker(W,on={}){
     const go=(k,e)=>{const c=clamp(e/1.3,-v,25)*dt;return[Math.max(0,v*dt+c),e-c]};
     let d;[d,err]=go('s',err);T.s=clamp(T.s+d,0,T.car.len);if(T.pend){[d,errM]=go('m',errM);T.sm=clamp(T.sm+d,0,T.map.len)}else{T.sm=T.s;errM=err}
     const k=Math.exp(-dt*1.1);T.off[0]*=k;T.off[1]*=k;
-    if(!T.pend){const i=T.map.man.findIndex(m=>m.s>T.sm-2&&m.t!=='merge'),m=T.map.man[i];
+    if(!T.pend){if(T.via&&T.map.via&&T.sm>T.map.via.s-9){T.via=null;T.map.via=null;on.via&&on.via()}const i=T.map.man.findIndex(m=>m.s>T.sm-2&&m.t!=='merge'&&m.t!=='via'),m=T.map.man[i];
       if(m&&m.t!=='end'&&m.t!=='round'&&m.s-T.sm<140){if(!alt||alt.m!==m){const r=W.miss(T.map,i,goal);alt={m,r}}
         const split=/exit|keep/.test(m.t);if(alt.r&&m.s-T.sm<(split?8:13)&&(split||v>9.5)){const o=disp(),[ei,ds]=W.locate(T.map,T.sm),ln=T.map.laneAt(T.sm)[1];
-          T.car=W.plan(alt.r.slice(ei),{from:ds,lane:ln,v:T.v});T.s=W.project(T.car,...o,0,60).s;T.pend={at:m.s,ev:0,n:0,t:m.t};blend(o)}}
+          T.car=W.plan(W.cut(alt.r,ei),{from:ds,lane:ln,v:T.v});T.s=W.project(T.car,...o,0,60).s;T.pend={at:m.s,ev:0,n:0,t:m.t};blend(o)}}
       if(T.map.len-T.sm<28&&T.v<9){T.done=true;say('Ви на місці')}}};
   return T}
 if(typeof module!=='undefined')module.exports=Tracker;else root.Tracker=Tracker;

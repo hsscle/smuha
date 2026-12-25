@@ -40,6 +40,8 @@ function Rules(W){
   // що попереду: до трьох знаків із відстанню
   function ahead(s,v){const far=v>19?1500:450,o=[];for(const a of A){const d=a.s-s;if(d<9)continue;if(d>far)break;if(o.some(q=>Math.abs(q.s-a.s)<22&&q.pr>=a.pr)||o.some(q=>q.c===a.c&&a.pr<3))continue;const i=o.findIndex(q=>Math.abs(q.s-a.s)<22);if(i>=0){o[i]=a;continue}o.push(a);if(o.length>7)break}
     return o.sort((a,b)=>b.pr-a.pr).slice(0,3).sort((a,b)=>a.s-b.s).map(a=>({c:a.c,d:a.s-s}))}
+  // один найважливіший знак попереду; більший ліміт, світлофори й кільця тут не кажемо, їх видно і так
+  function next(s,far,cur){let b=null;for(const a of A){const d=a.s-s;if(d<18)continue;if(d>far)break;const m=/^B-(?:33|43):(\d+)/.exec(a.c);if(m?!cur||+m[1]>=cur:a.pr<3||a.c==='C-12'||a.c==='D-40')continue;const pr=m?4:a.pr;if(!b||pr>b.pr)b={c:a.c,d,pr}}return b}
   // що діє просто зараз
   function now(s){if(!plan)return[];const[e,,i]=plan.laneAt(s),w=W.lk(e).w,o=[],st=plan.state?plan.state[i]:0;if(st===1)o.push(['D-1',1]);else if(st===2)o.push(['D-1',.5]);else if(st===3)o.push(['A-7',1]);else if(st===4)o.push(['A-5',.85]);
     if(w.c===0&&!w.link)o.push(['D-9',1]);else if(w.m&16)o.push(['D-7',1]);if(w.c===7)o.push(['D-40',1]);else if(w.z)o.push(['B-43:'+w.z,1]);if(w.m&64)o.push(['D-37',1]);if(w.m&2)o.push(['B-25',1]);if(w.one&&w.c>=4&&!w.rb&&!w.link)o.push(['D-3',1]);if(w.m&128)o.push(['B-36',1]);else if(w.m&256)o.push(['B-35',1]);if(w.m&8192)o.push(['D-4a',1]);return o.slice(0,3)}
@@ -57,6 +59,6 @@ function Rules(W){
     let best=null;for(const h of H){if(h.a>s)break;if(ok(h)&&(!best||h.pr>best.pr))best=h}
     if(best&&best!==cur&&(!cur?gap<=0||best.pr>6:best.pr>cur.pr&&curT>2)){if(cur)cur.done=1;cur=best;curT=0;count[best.k]=(count[best.k]||0)+1;last[best.k]=s}
     return cur}
-  return{load,tick,ahead,now,reset(){count={};last={};cur=null;gap=0;for(const h of H)h.done=0},get list(){return H}}}
+  return{load,tick,ahead,next,now,reset(){count={};last={};cur=null;gap=0;for(const h of H)h.done=0},get list(){return H}}}
 if(typeof module!=='undefined')module.exports=Rules;else root.Rules=Rules;
 })(this);

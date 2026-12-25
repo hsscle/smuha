@@ -1,0 +1,3 @@
+[out:json][timeout:170];
+(node["railway"~"^(level_crossing|tram_level_crossing|tram_stop)$"](50.195,18.79,50.335,19.24);node["highway"~"^(crossing|stop|give_way|traffic_signals|mini_roundabout|street_lamp|speed_camera)$"](50.195,18.79,50.335,19.24);node["traffic_calming"](50.195,18.79,50.335,19.24);way["railway"~"^(rail|tram|light_rail)$"](50.195,18.79,50.335,19.24););
+out body geom;
