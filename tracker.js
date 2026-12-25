@@ -7,7 +7,7 @@ function Tracker(W,on={}){
   const EV=1.5;let goal=null,bias=null,err=0,errM=0,bad=0,alt=null,tFix=0,tRe=-99,clock=0;
   const disp=()=>{const p=W.pose(T.car,T.s);return[p.x+T.off[0],p.z+T.off[1]]};
   function blend(old){const p=W.pose(T.car,T.s),d=[old[0]-p.x,old[1]-p.z];if(hyp(...d)<70)T.off=d;else{T.off=[0,0];T.snap=true}}
-  function find(f,b){const E=W.edgesNear(f.x,f.z,f.v>2?f.hd:null,60).slice(0,5);if(!E.length)return null;
+  function find(f,b){W.openAt(f.x,f.z);const E=W.edgesNear(f.x,f.z,f.v>2?f.hd:null,60).slice(0,5);if(!E.length)return null;
     const best=E[0].score,S=E.filter(e=>e.score<best+9);const st=S.map(e=>[e.e,W.cost(e.e)*(1-e.s/W.lk(e.e).len)+(e.score-best)*1.2]);b=b||T.pin;const r=(T.via.length?W.routeVia(st,T.via,goal,b):null)||W.route(st,goal,b);if(!r)return null;
     const h=E.find(e=>e.e===r[0]);return{r,from:Math.min(h.s,W.lk(r[0]).len*.97)}}
   function use(q,f){const old=T.car?disp():null;T.map=T.car=W.plan(q.r,{from:q.from,v:f.v||0});T.s=T.sm=0;err=errM=0;T.pend=alt=null;bad=0;T.lost=false;T.done=false;if(old)blend(old);else{T.off=[0,0];T.snap=true}changed(T.map)}

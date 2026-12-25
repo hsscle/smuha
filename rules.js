@@ -24,9 +24,9 @@ function Rules(W){
     for(const c of p.marks||[]){on(c.s,c.c,5);add(c.s-400,c.s+10,6,'mark'+Math.round(c.s),c.c,c.text,{})}
     p.man.forEach((m,i)=>{const A1=W.lk(p.R[m.i]).w,B=p.R[m.i+1]!=null?W.lk(p.R[m.i+1]).w:A1,sg=near(sig,m.s,40);
       if(m.t==='round'){let k=m.i+1;while(k<p.R.length-1&&W.lk(p.R[k]).w.rb)k++;add(p.eS[k]-38,p.eS[k]+4,7,'rexit','blinkR','Правий поворотник і виїжджайте')}
-      else if(m.t==='merge'&&B.c<2){add(m.s-240,m.s+50,7,'merge','merge','Лівий поворотник і розганяйтеся. Перевага у тих, хто на трасі');if(B.c===0||W.lim(B)>=100)add(m.s+650,m.s+1500,2,'dist','dist','Дистанція: половина швидкості в метрах. На 120 км/год це 60 м',{max:1})}
+      else if(m.t==='merge'&&B.c<2){add(m.s-240,m.s+50,7,'merge','merge','Лівий поворотник і розганяйтеся. Перевага у тих, хто на трасі');if(B.c===0||W.lim(B)>=100){let k=m.i+1;while(k<p.R.length-1&&W.lk(p.R[k+1]).w.c<2)k++;if(p.eS[k]>m.s+800)add(m.s+650,Math.min(m.s+1500,p.eS[k]-40),2,'dist','dist','Дистанція: половина швидкості в метрах. На 120 км/год це 60 м',{max:1})}}
       else if(/exit/.test(m.t)&&A1.c<2&&B.link)add(m.s-15,m.s+130,3,'brake','brake','Гальмуйте вже на з’їзді, не на трасі',{max:2,sp:3000});
-      else if(m.t==='right')sg?add(m.s-130,m.s-8,6,'arrow','arrow','Зелена стрілка при червоному: спершу повна зупинка',{sp:600}):add(m.s-80,m.s,3,'ped','D-6','Повертаєте: пропустіть пішоходів на переході',{max:2,sp:900})});
+      else if(m.t==='right'&&A1.c<8)sg?add(m.s-130,m.s-8,6,'arrow','arrow','Зелена стрілка при червоному: спершу повна зупинка',{sp:600}):add(m.s-80,m.s,3,'ped','D-6','Повертаєте: пропустіть пішоходів на переході',{max:2,sp:900})});
     let pl=null,bus='';p.R.forEach((e,i)=>{const w=W.lk(e).w,s=p.eS[i],q=i?W.lk(p.R[i-1]).w:null,B=e&1?w.bb:w.bf;
       if(q&&w.c===7&&q.c!==7){on(s,'D-40',3);add(s-60,s+70,5,'zone','D-40','Зона проживання: 20 км/год, пішоходи головні',{max:2})}
       if(B&&B!==bus&&W.lk(e).len>25){const n=B.length,a=B[n-1]==='1';on(s,'D-12',2);add(s-60,s+90,5,'bus','D-12',a?'Права смуга лише для автобусів':'Одна зі смуг лише для автобусів',{max:4,sp:700})}bus=B;

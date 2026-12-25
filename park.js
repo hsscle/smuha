@@ -9,7 +9,7 @@ function Park(W,D){
   LT.forEach((r,id)=>{const P=[[r[8]/10,r[9]/10]];for(let i=10;i<r.length;i+=2){const p=P[P.length-1];P.push([p[0]+r[i]/10,p[1]+r[i+1]/10])}let x=0,z=0,A=0;for(let i=0,j=P.length-1;i<P.length;j=i++){x+=P[i][0];z+=P[i][1];A+=P[j][0]*P[i][1]-P[i][0]*P[j][1]}
     const o={id,k:r[0],why:r[1],kd:r[2],z:r[3],cap:r[4],max:r[5],name:r[6],ch:r[7],P,x:x/P.length,z0:z/P.length,A:Math.abs(A/2)};o.Z=o.z0;cell(fl(o.x),fl(o.Z)).L.push(o)});
   // дороги з позначками про паркування і всі тихі вулиці
-  const tag=new Map(WT.map(q=>[q[0],q]));for(const l of W.links){const w=l.w,t=tag.get(l.wi);if(w.link||w.lv||w.rb||l.len<30)continue;if(!t&&!((w.c===5||w.c===6)&&W.lim(w)<=50))continue;const seen=new Set();for(let s=0;s<=l.len;s+=40){const p=W.at(l,s),k=fl(p[0])+','+fl(p[1]);if(!seen.has(k)){seen.add(k);cell(fl(p[0]),fl(p[1])).w.push(l)}}}
+  const tag=new Map(WT.map(q=>[q[0],q]));for(let i=0;i<W.base;i++){const l=W.links[i],w=l.w,t=tag.get(l.wi);if(w.link||w.lv||w.rb||l.len<30)continue;if(!t&&!((w.c===5||w.c===6)&&W.lim(w)<=50))continue;const seen=new Set();for(let s=0;s<=l.len;s+=40){const p=W.at(l,s),k=fl(p[0])+','+fl(p[1]);if(!seen.has(k)){seen.add(k);cell(fl(p[0]),fl(p[1])).w.push(l)}}}
   const deg=n=>new Set(W.inn[n].concat(W.out[n]).map(e=>e>>1)).size,done=new Map();
   function near(x,z,r){const o=[];for(let i=fl(x-r);i<=fl(x+r);i++)for(let j=fl(z-r);j<=fl(z+r);j++){const c=cells.get(i*100003+j);if(c)o.push(c)}return o}
   // смуги вздовж дороги: 10 м від перехрестя і переходу лишаються вільними, як велить закон
@@ -42,6 +42,13 @@ function Park(W,D){
   function hit(x,z,tol){let b=null,m=tol;for(const q of items(x,z,tol+160)){const d=dist(q,x,z)+(q.strip?.6:0);if(d<m){m=d;b=q}}return b}
   // найкращі місця навколо точки: ближче, безплатно, більше місць
   function best(x,z,R=800,n=8,d){return items(x,z,R).filter(q=>!q.strip||q.why===4).map(q=>{const s=say(q,d),m=hyp(q.x-x,q.Z-z);return{q,s,m,v:m+[0,330,220][s.c]-Math.min(50,q.cap||q.A/28)*2.2}}).sort((a,b)=>a.v-b.v).filter((a,i,A)=>!A.slice(0,i).some(b=>b.s.t===a.s.t&&hyp(b.q.x-a.q.x,b.q.Z-a.q.Z)<45)).slice(0,n)}
-  return{items,hit,say,best,zones,COL,NAME,hol,pays}}
+  // стоянка, на яку веде це місце: своя або найближча, що не двір і не вздовж вулиці
+  function lotFor(d,B){const big=d.cat===3||d.cat===2,R=d.cat===3?220:big?130:85,ed=q=>{let m=dist(q,d.x,d.z);if(B)for(let i=0;i<B.length;i+=1){const p=B[i];m=Math.min(m,dist(q,p[0],p[1]))}return m};let b=null;
+    for(const q of items(d.x,d.z,R+(B?160:90),false)){if(q.kd===1||q.k===3||q.A<150||q.max&&q.max<20)continue;const m=ed(q);if(m>(B?70:R))continue;const v=m+(q.k===2?-22:0)+(q.k===1&&q.why===1?45:0)+(q.k===4?18:0)-Math.min(60,q.A/220);if(!b||v<b.v)b={v,q,m}}return b&&b.q}
+  // точка на стоянці: проїзд усередині неї, ближче до входу
+  function spot(q,d){const T=[];let nx=0,nz=0,nd=1e9;for(let i=0,j=q.P.length-1;i<q.P.length;j=i++){const a=q.P[j],b=q.P[i],n=Math.max(1,Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/12));for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n,m=hyp(x-d.x,z-d.z);if(m<nd){nd=m;nx=x;nz=z}}}
+    const u=hyp(q.x-nx,q.Z-nz)||1;for(const t of[.25,.5,.8,1.2])T.push([nx+(q.x-nx)*t,nz+(q.Z-nz)*t]);for(const[x,z]of T){const s=W.svNear(x,z,26);if(s&&(inside(q.P,s.x,s.z)||ring(q.P,s.x,s.z)<7))return s}return W.svNear(q.x,q.Z,60)}
+  const lotAt=(x,z)=>items(x,z,75,false).some(q=>inside(q.P,x,z));
+  return{lotAt,lotFor,spot,items,hit,say,best,zones,COL,NAME,hol,pays}}
 if(typeof module!=='undefined')module.exports=Park;else root.Park=Park;
 })(this);

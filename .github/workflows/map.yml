@@ -1,5 +1,5 @@
 name: Свіжа карта
-# Щопонеділка вночі: дороги, знаки, камери й місця з OpenStreetMap. Не пройшла перевірка, лишається стара карта.
+# Щопонеділка вночі: дороги, знаки, камери й місця з OpenStreetMap і Overture Maps. Не пройшла перевірка, лишається стара карта.
 on:
   schedule:
     - cron: '23 2 * * 1'
@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
+      - run: pip install --quiet duckdb==2.0.1 || pip install --quiet duckdb
       - run: bash tools/update.sh
       - name: Зберегти
         env:
