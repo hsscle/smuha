@@ -4,10 +4,20 @@ const DEF=[140,100,50,50,50,50,30,20], LW=[3.6,3.6,3.4,3.3,3.2,3,2.8,2.6];
 const hyp=Math.hypot, clamp=(v,a,b)=>v<a?a:v>b?b:v, sst=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const norm=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a}, DEG=180/Math.PI;
 
-function World(roads,meta){
+function World(roads,meta,ctl){
   const [S,nd,rest,sig,FT=[]]=meta,NN=nd.length/2;
   const X=i=>nd[2*i]/10,Z=i=>nd[2*i+1]/10;
-  const ways=roads.map(r=>({c:r[0],link:r[1],one:r[2],nf:r[3],nb:r[4],ms:r[5],lv:r[6],rb:r[7],name:S[r[8]],ref:S[r[9]],tf:S[r[10]],tb:S[r[11]],pl:S[r[12]],dest:S[r[13]],dref:S[r[14]],dl:S[r[15]],drl:S[r[16]],n:r.slice(17)}));
+  const ways=roads.map(r=>({c:r[0],link:r[1],one:r[2],nf:r[3],nb:r[4],ms:r[5],lv:r[6],rb:r[7],name:S[r[8]],ref:S[r[9]],tf:S[r[10]],tb:S[r[11]],pl:S[r[12]],dest:S[r[13]],dref:S[r[14]],dl:S[r[15]],drl:S[r[16]],n:r.slice(17),m:0,z:0,mh:0,mw:0,bf:'',bb:'',cf:'',cb:''}));
+  // знаки й обмеження дороги: маска, зона, висота, вага, чужі смуги (буспас), суцільні лінії
+  if(ctl)for(const[i,m,z,mh,mw,bf,bb,cf,cb]of ctl[0])Object.assign(ways[i],{m:m||0,z:z||0,mh:mh||0,mw:mw||0,bf:bf||'',bb:bb||'',cf:cf||'',cb:cb||''});
+  // кільця: круглі притягуємо до справжнього кола
+  const ringAt=new Map(),rings=[];{const par=new Map(),f=x=>{while(par.get(x)!==x)x=par.get(x);return x};for(const w of ways)if(w.rb){for(const n of w.n)if(!par.has(n))par.set(n,n);for(let i=1;i<w.n.length;i++){const a=f(w.n[i-1]),b=f(w.n[i]);if(a!==b)par.set(a,b)}}
+    const G=new Map();for(const n of par.keys()){const r=f(n);(G.get(r)||G.set(r,[]).get(r)).push(n)}
+    for(const N of G.values()){let sx=0,sz=0;for(const n of N){sx+=X(n);sz+=Z(n)}sx/=N.length;sz/=N.length;let a=0,b=0,c=0,d=0,e=0;for(const n of N){const x=X(n)-sx,z=Z(n)-sz,q=x*x+z*z;a+=x*x;b+=x*z;c+=z*z;d+=x*q/2;e+=z*q/2}
+      const D=a*c-b*b,ux=D?(d*c-e*b)/D:0,uz=D?(e*a-d*b)/D:0,cx=sx+ux,cz=sz+uz;let r=0,mx=0;for(const n of N)r+=hyp(X(n)-cx,Z(n)-cz);r/=N.length;for(const n of N)mx=Math.max(mx,Math.abs(hyp(X(n)-cx,Z(n)-cz)-r));
+      const o={cx,cz,r,ok:N.length>3&&mx<Math.max(1.6,r*.16)&&r<90,n:N};rings.push(o);for(const n of N){ringAt.set(n,o);if(o.ok){const x=X(n)-cx,z=Z(n)-cz,d=hyp(x,z)||1;nd[2*n]=(cx+x/d*r)*10;nd[2*n+1]=(cz+z/d*r)*10}}}}
+  for(const w of ways)if(w.rb){const o=ringAt.get(w.n[0]);if(o)(o.m=o.m||{})[w.nf]=(o.m[w.nf]||0)+w.n.length}
+  for(const o of rings)o.k=+Object.keys(o.m||{1:1}).sort((a,b)=>o.m[b]-o.m[a])[0];
   const use=new Uint8Array(NN);
   for(const w of ways)w.n.forEach((n,i)=>{use[n]=Math.min(9,use[n]+((i===0||i===w.n.length-1)?2:1))});
   const feat=new Map();for(const[n,t,f]of FT)(feat.get(n)||feat.set(n,[]).get(n)).push([t,f]);for(const n of sig)(feat.get(n)||feat.set(n,[]).get(n)).push([9,0]);
@@ -19,6 +29,7 @@ function World(roads,meta){
       if(pts.length>1&&cum[cum.length-1]>.05){
         const id=links.length,W=LW[w.c],n=w.nf+(w.one?0:w.nb);let L=-n*W/2,m;
         if(m=/^(right_of|left_of|middle_of):(\d+)$/.exec(w.pl)){const k=+m[2];L=-W*(m[1]==='right_of'?k:m[1]==='left_of'?k-1:k-.5)}
+        if(w.rb&&ringAt.has(p[0]))L=-ringAt.get(p[0]).k*W/2;
         links.push({id,w,wi,f:fs,a:p[0],b:p[p.length-1],pts,cum,len:cum[cum.length-1],W,n,L,sa:0,sb:0,growL:0,growR:0,shrL:0,shrR:0,last:i===w.n.length-1,first:s===0});
         out[p[0]].push(id*2);inn[p[p.length-1]].push(id*2);
         if(!w.one){out[p[p.length-1]].push(id*2+1);inn[p[0]].push(id*2+1)}
@@ -68,6 +79,8 @@ function World(roads,meta){
       const N=[P[0]],cu=[0],map=[0];for(let i=1;i<n;i++){const a=P[i-1],b=P[i],d=dir(a,b),L=d[2],ta=T[i-1]||d,tb=T[i]||d,ba=Math.abs(norm(Math.atan2(ta[1],ta[0])-Math.atan2(d[1],d[0])))+Math.abs(norm(Math.atan2(tb[1],tb[0])-Math.atan2(d[1],d[0]))),m=Math.min(L,110),k=ba<.012||L<1.5?1:Math.min(14,Math.max(2,Math.ceil(Math.max(L/9,ba*9))));
         for(let j=1;j<=k;j++){let x=b[0],z=b[1];if(j<k){const t=j/k,t2=t*t,t3=t2*t,h1=2*t3-3*t2+1,h2=t3-2*t2+t,h3=-2*t3+3*t2,h4=t3-t2;x=h1*a[0]+h2*m*ta[0]+h3*b[0]+h4*m*tb[0];z=h1*a[1]+h2*m*ta[1]+h3*b[1]+h4*m*tb[1]}
           const p=N[N.length-1];cu.push(cu[cu.length-1]+hyp(x-p[0],z-p[1]));N.push([x,z])}map.push(N.length-1)}
+      const rg=l.w.rb&&ringAt.get(l.a);if(rg&&rg.ok){N.length=1;cu.length=1;map.length=1;N[0]=P[0].slice();for(let i=1;i<n;i++){const A0=Math.atan2(P[i-1][1]-rg.cz,P[i-1][0]-rg.cx),A1=Math.atan2(P[i][1]-rg.cz,P[i][0]-rg.cx),da=((A0-A1)%6.28319+6.28319)%6.28319,k=Math.max(1,Math.ceil(da/.11));for(let j=1;j<=k;j++){const t=A0-da*j/k,x=rg.cx+Math.cos(t)*rg.r,z=rg.cz+Math.sin(t)*rg.r,p=N[N.length-1];cu.push(cu[cu.length-1]+hyp(x-p[0],z-p[1]));N.push([x,z])}map.push(N.length-1)}
+        const tg=p=>{const x=p[0]-rg.cx,z=p[1]-rg.cz,d=hyp(x,z)||1;return[z/d,-x/d]};T[0]=tg(P[0]);T[n-1]=tg(P[n-1])}
       l.f=l.f.map(([i,t,f])=>[cu[map[i]],t,f]);l.pts=N;l.cum=cu;l.len=cu[cu.length-1];l.ta=T[0]||null;l.tb=T[n-1]||null}}
   const slot=(q,g)=>{const i=q.G.indexOf(g),nS=nl(q.S),nG=nl(g);return i===0?0:i===q.G.length-1?nS-nG:Math.max(0,(nS-nG)>>1)};
   const SL=.05;
@@ -102,7 +115,7 @@ function World(roads,meta){
   // маршрут не має суперечити стрілкам на смугах: якщо жодна смуга не дозволяє маневр, шукаємо інший шлях
   function clash(R){const n=R.length;for(let i=0;i<n-1;i++){const A=R[i],t=turnStr(A);if(!t||smooth(to(A)))continue;let k=i+1,d=38;while(k<n-1&&d>lk(R[k]).len){d-=lk(R[k]).len;k++}const p=atE(R[k],Math.min(d,lk(R[k]).len)),a=norm(Math.atan2(p[3],p[2])-headIn(A))*DEG;if(Math.abs(a)<50||lk(R[i+1]).w.rb)continue;
       const re=Math.abs(a)>145?/left|reverse/:a>0?/right/:/left/;if(!re.test(t)){let j=i;for(let q=i;q<k;q++)if(Math.abs(ang(R[q],R[q+1]))*DEG>30)j=q;return[R[j],R[j+1]]}}return null}
-  function route(starts,goal,bias){const no=new Set();let r=null,first=null;for(let i=0;i<7;i++){r=search(starts,goal,bias,no);if(!r)return first;first=first||r;const c=clash(r);if(!c)return r;no.add(c[0]*1e6+c[1])}return first}
+  let pref=null;function route(starts,goal,bias0){const no=new Set(),bias=pref?(bias0?x=>bias0(x)*pref(x):pref):bias0;let r=null,first=null;for(let i=0;i<7;i++){r=search(starts,goal,bias,no);if(!r)return first;first=first||r;const c=clash(r);if(!c)return r;no.add(c[0]*1e6+c[1])}return first}
   function search(starts,goal,bias,no){ // A* по напрямлених ребрах; starts: [[e,cost]], goal: Set вузлів
     const D=new Map(),P=new Map(),q=[],gx=X([...goal][0]),gz=Z([...goal][0]);
     const h=e=>Math.max(0,hyp(X(to(e))-gx,Z(to(e))-gz)-150)/36*(bias?.35:1);
@@ -122,6 +135,13 @@ function World(roads,meta){
     return r.sort((a,b)=>a.score-b.score)}
   // проєкція точки на траєкторію плану в межах [a,b] метрів
   function project(p,x,z,a=0,b=p.len){let i=idx(p.cum,clamp(a,0,p.len)),best={dist:1e9,s:a,h:0,lat:0};for(;i<p.P.length-1&&p.cum[i]<=b;i++){const A=p.P[i],B=p.P[i+1],dx=B[0]-A[0],dz=B[1]-A[1],L=dx*dx+dz*dz||1,u=clamp(((x-A[0])*dx+(z-A[1])*dz)/L,0,1),ex=x-A[0]-dx*u,ez=z-A[1]-dz*u,d=hyp(ex,ez);if(d<best.dist)best={dist:d,s:p.cum[i]+u*Math.sqrt(L),h:Math.atan2(dz,dx),lat:(-ex*dz+ez*dx)/Math.sqrt(L)}}return best}
+  // камери вздовж маршруту: [{k:1 точка|2 відрізок|3 червоне,a,b,lim}]
+  function cams(p){const o=[];if(!ctl||!ctl[2])return o;for(const[k,x0,z0,x1,z1,L]of ctl[2]){const same=x0===x1&&z0===z1,B=project(p,x1/10,z1/10);if(B.dist>(k===3?28:32))continue;if(same){o.push({k,a:B.s,b:B.s,lim:L});continue}
+      const A=project(p,x0/10,z0/10),h=Math.atan2(z1-z0,x1-x0);if(k===2){if(A.dist<40&&B.s>A.s+80)o.push({k,a:A.s,b:B.s,lim:L});else if(A.dist<40&&Math.abs(norm(A.h-h))<.8&&A.s<B.s)o.push({k,a:A.s,b:B.s,lim:L});else if(Math.abs(norm(B.h-h))<.9&&A.dist>40){let c=null;for(let t=0;t<=20;t++){const q=project(p,(x0+(x1-x0)*t/20)/10,(z0+(z1-z0)*t/20)/10);if(q.dist<90&&q.s<B.s-60&&(!c||q.s<c))c=q.s}if(c!=null)o.push({k,a:c,b:B.s,lim:L,part:1})}else if(A.dist<40&&Math.abs(norm(A.h-h))<.9&&B.dist>=32)o.push({k,a:A.s,b:Math.min(p.len,A.s+300),lim:L,part:1})}
+      else if(Math.abs(norm(B.h-h))<.95&&!o.some(q=>q.k===k&&Math.abs(q.b-B.s)<60))o.push({k,a:B.s,b:B.s,lim:L})}
+    // відрізок, який їдемо не весь: виїхали раніше
+    for(const[k,x0,z0,x1,z1,L]of ctl[2])if(k===2&&!o.some(q=>q.k===2&&q.lim===L)){const A=project(p,x0/10,z0/10),B=project(p,x1/10,z1/10),h=Math.atan2(z1-z0,x1-x0);if(A.dist<32&&Math.abs(norm(A.h-h))<.8&&B.dist>32)o.push({k,a:A.s,b:Math.min(p.len,A.s+250),lim:L,part:1})}
+    return o.sort((a,b)=>a.a-b.a)}
   function near(x,z,k=10){const r=[];for(const l of links){if(l.w.link||l.w.c<2||l.w.lv)continue;const d=Math.min(hyp(X(l.a)-x,Z(l.a)-z),hyp(X(l.b)-x,Z(l.b)-z));if(d<900)r.push([d,hyp(X(l.a)-x,Z(l.a)-z)<hyp(X(l.b)-x,Z(l.b)-z)?l.a:l.b])}
     r.sort((a,b)=>a[0]-b[0]);return[...new Set(r.map(q=>q[1]))].slice(0,k)}
   function trip(A,B){for(const b of near(...B))for(const a of near(...A,4)){const r=route(out[a].map(e=>[e,cost(e)]),new Set([b]));if(r&&r.length>2)return r}return null}
@@ -137,16 +157,16 @@ function World(roads,meta){
     const net=i=>{const q=ahead(i,38);if(!q)return 0;const p=atE(R[q[0]],q[1]);return norm(Math.atan2(p[3],p[2])-headIn(R[i]))};
     const isX=v=>{const I=inn[v],O=out[v],s=new Set(I.concat(O).map(e=>e>>1));return s.size>2&&!smooth(v)};
     // дозволені переходи смуг у вузлі i -> i+1 : map[j]=[k...]
-    const maps=[],info=[];
+    const maps=[],info=[],wide=[];
     for(let i=0;i<n-1;i++){const A=R[i],B=R[i+1],a=nl(A),b=nl(B),v=to(A),q=smooth(v),m=[];let kind='';
-      if(q&&q.t!=='one'){const g=q.t==='split'?B:A,k=slot(q,g);for(let j=0;j<a;j++){const t=q.t==='split'?j-k:j+k;m.push(t>=0&&t<b?[t]:q.t==='merge'?[clamp(t,0,b-1)]:[])}kind=q.t}
-      else if(q||!isX(v)){const k=align(A,B);for(let j=0;j<a;j++){const t=j+k;m.push(t>=0&&t<b?[t]:[])}kind='one'}
+      if(q&&q.t!=='one'){const g=q.t==='split'?B:A,k=slot(q,g);for(let j=0;j<a;j++){const t=q.t==='split'?j-k:j+k;m.push(t>=0&&t<b?[t]:q.t==='merge'?[clamp(t,0,b-1)]:[])}if(q.t==='merge'&&a===1&&b>1&&lk(B).len<30){wide[i]=m[0][0];m[0]=[...Array(b).keys()]}kind=q.t}
+      else if(q||!isX(v)||Math.abs(ang(A,B))<.6&&!out[v].some(f=>f!==B&&(f^A)!==1)){const k=align(A,B);for(let j=0;j<a;j++){const t=j+k;m.push(t>=0&&t<b?[t]:[])}kind='one';const rb=lk(B).w.rb;wide[i]=b>a&&!rb?a-1+k:-1;if(b>a&&!rb&&a+k<b&&m[a-1].length)for(let t=a+k;t<b;t++)m[a-1].push(t)}
       else{let al=net(i)*DEG;const here=ang(A,B)*DEG,T=turnStr(A).split('|');let okL=[];
         if(lk(B).w.rb&&!lk(A).w.rb){let k=i+1;while(k<n-1&&lk(R[k]).w.rb)k++;const h=k<n?norm(headOut(R[k],30)-headIn(A,30))*DEG:0;al=h<-40||Math.abs(h)>150?-90:h>45?90:0;if(!turnStr(A)&&!al)okL=[...Array(a).keys()]}
         if(turnStr(A)){const re=al>35?(al<65?/(^|;)(right|slight_right)/:/(^|;)(right|sharp_right)/):al<-35?/(^|;)(left|sharp_left|slight_left)/:/through|none|^$|merge/;T.forEach((t,j)=>re.test(t)&&okL.push(j))}
         if(!okL.length)okL=al>35?[a-1]:al<-35?[0]:[...Array(a).keys()];
         for(let j=0;j<a;j++){if(!okL.includes(j)){m.push([]);continue}
-          if(Math.abs(here)>35)m.push([...Array(b).keys()]);else m.push([clamp(b-(okL.length-okL.indexOf(j)),0,b-1)])}kind='x'}
+          if(Math.abs(here)>35)m.push([...Array(b).keys()]);else{const t=clamp(b-(okL.length-okL.indexOf(j)),0,b-1);if(okL.length===1&&b>1){wide[i]=t;m.push([...Array(b).keys()])}else m.push([t])}}kind='x'}
       if(!m.some(r=>r.length))m.forEach((r,j)=>r.push(clamp(j,0,b-1)));
       maps.push(m);info.push({kind,net:net(i),here:ang(A,B)})}
     // станції
@@ -160,18 +180,18 @@ function World(roads,meta){
     const prep=w=>w.c<2?(lim(w)>100?1300:900):lim(w)>=70?650:380;
     const X0=info.map((q,i)=>q.kind==='x'&&nl(R[i])>1?1:0);
     let C=null,bk=[];
-    for(let t=0;t<M;t++){const[i,ds,d]=st[t],w=lk(R[i]).w,a=nl(R[i]),D=prep(w),T=(anyTurn(R[i])||'').split('|'),nC=[],nb=[];
+    for(let t=0;t<M;t++){const[i,ds,d]=st[t],w=lk(R[i]).w,a=nl(R[i]),D=prep(w),T=(anyTurn(R[i])||'').split('|'),nC=[],nb=[],BL=R[i]&1?w.bb:w.bf,CH=R[i]&1?w.cb:w.cf;
       const left=lk(R[i]).len-(i?0:start)-ds;
       for(let j=0;j<a;j++){let best=1e12,bj=-1;
         if(!t){best=opt.lane==null?0:Math.abs(opt.lane-j)*50}
-        else if(st[t-1][0]===i){for(let k=Math.max(0,j-1);k<=Math.min(a-1,j+1);k++){const nearX=i<n-1&&X0[i]&&left<32||i&&X0[i-1]&&ds<14;const c=C[k]+(k===j?0:9+(nearX?14:0)+(k<j&&ends[t][j]<700?60:0));if(c<best){best=c;bj=k}}}
+        else if(st[t-1][0]===i){for(let k=Math.max(0,j-1);k<=Math.min(a-1,j+1);k++){const nearX=i<n-1&&X0[i]&&left<32||i&&X0[i-1]&&ds<14;const c=C[k]+(k===j?0:9+(nearX?14:0)+(k<j&&ends[t][j]<700?60:0)+(CH&&(k<j?CH[k]==='2'||CH[k]==='3':CH[k]==='1'||CH[k]==='3')?22:0));if(c<best){best=c;bj=k}}}
         else maps[i-1].forEach((r,k)=>{const g=r.length?r:[clamp(k,0,a-1)];let x=1e9;g.forEach((q,z)=>{const f=Math.abs(q-j);x=Math.min(x,f*9+(f>1?60:0)+(g.length>1?(g.length-1-z)*.3:0))});const c=C[k]+x+(r.length?0:400);if(c<best){best=c;bj=k}});
-        let p=w.rb?0:(a-1-j)*d/110;const Ee=w.c<2?150:70;if(ends[t][j]<Ee)p+=d/6;if(doom[t][j]<D)p+=d/9*(1+(D-doom[t][j])/D);
+        let p=w.rb?0:(a-1-j)*d/60;if(BL[j]==='1')p+=d/2.2;const Ee=w.c<2?150:70;if(ends[t][j]<Ee)p+=d/6;if(doom[t][j]<D)p+=d/9*(1+(D-doom[t][j])/D);
         nC.push(best+p);nb.push(bj)}
       C=nC;bk.push(nb)}
     let j=C.indexOf(Math.min(...C));const lane=new Array(M);for(let t=M-1;t>=0;t--){lane[t]=j;if(t)j=bk[t][j]<0?0:bk[t][j]}
     // перестроювання всередині ребра
-    const ch=[];for(let t=1;t<M;t++){const i=st[t][0],w=lk(R[i]).w;let d=0;if(st[t-1][0]===i)d=lane[t]-lane[t-1];else if(!(info[i-1].kind==='x'&&Math.abs(info[i-1].here)>.42)){const r=maps[i-1][lane[t-1]],g=r.length?r:[clamp(lane[t-1],0,nl(R[i])-1)];d=g.map(q=>lane[t]-q).sort((a,b)=>Math.abs(a)-Math.abs(b))[0]}
+    const ch=[];for(let t=1;t<M;t++){const i=st[t][0],w=lk(R[i]).w;let d=0;if(st[t-1][0]===i)d=lane[t]-lane[t-1];else if(!(info[i-1].kind==='x'&&Math.abs(info[i-1].here)>.42)){const r=maps[i-1][lane[t-1]],g=r.length?r:[clamp(lane[t-1],0,nl(R[i])-1)];if(wide[i-1]>=0&&g.length>1&&lane[t]!==wide[i-1]&&g.includes(lane[t]))ch.push({s:e0[i],d:lane[t]-wide[i-1],W:lk(R[i]).W,D:42,q:1});else d=g.map(q=>lane[t]-q).sort((a,b)=>Math.abs(a)-Math.abs(b))[0]}
       if(d)ch.push({s:st[t-1][0]===i?e0[i]+st[t][1]-st[t][2]/2:e0[i],d,W:lk(R[i]).W,D:w.c<2?110:lim(w)>=70?75:42})}
     // траєкторія кожні 2 м
     const cutN=R.map((e,i)=>i<n-1&&info[i].kind==='x'&&Math.abs(info[i].here)>.42?Math.min(9,lk(e).len*.45,lk(R[i+1]).len*.45):0);
@@ -189,7 +209,7 @@ function World(roads,meta){
     const eS=new Array(n).fill(null);P.forEach((p,i)=>{if(eS[p[3]]==null)eS[p[3]]=cum[i]});for(let i=n-1;i>=0;i--)if(eS[i]==null)eS[i]=eS[i+1]??cum[cum.length-1];
     const endS=i=>i<n-1?eS[i+1]:cum[cum.length-1];
     const toS=g=>{let i=0;while(i<n-1&&e0[i+1]<=g)i++;const L=lk(R[i]).len-(i?0:start);return eS[i]+(endS(i)-eS[i])*(g-e0[i])/L};
-    const changes=ch.map(c=>({s:toS(c.s)-c.D/2,mid:toS(c.s),d:c.d}));
+    const changes=ch.filter(c=>!c.q).map(c=>({s:toS(c.s)-c.D/2,mid:toS(c.s),d:c.d}));
     // маневри
     const man=[];let skip=-1;
     const nm=i=>{for(let k=i;k<Math.min(n,i+6);k++){const w=lk(R[k]).w;if(w.ref||w.name)return[w.ref,w.name]}return['','']};
@@ -217,7 +237,7 @@ function World(roads,meta){
   function miss(p,k,goal){const m=p.man[k];if(!m||m.t==='end'||m.t==='merge')return null;const A=p.R[m.i],B=p.R[m.i+1];
     const alt=out[to(A)].filter(e=>e!==B&&allowed(A,e)&&!(lk(e).w.rb)).sort((a,b)=>(lk(a).w.link-lk(b).w.link)||Math.abs(ang(A,a))-Math.abs(ang(A,b)));
     for(const f of alt){if(Math.abs(ang(A,f))*DEG>60)continue;const r=route([[f,cost(f)]],goal);if(r)return p.R.slice(0,m.i+1).concat(r)}return null}
-  return{links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,clash,route,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H}
+  return{setPref(f){pref=f},rings,ringAt,cams,links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,clash,route,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H}
 }
 const xy=(la,lo)=>[(lo-19.015)*111320*Math.cos(50.265*Math.PI/180),-(la-50.265)*111195];
 const api={World,xy,clamp,sst,norm};if(typeof module!=='undefined')module.exports=api;else root.Core=api;

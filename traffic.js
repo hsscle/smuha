@@ -19,7 +19,11 @@ function Traffic(W,keys){
   function apply(p,s,r){const t0=W.pose(p,s).t,rest=p.T[p.T.length-1]-t0;p.k=rest>20?Math.max(.6,r.secs/rest):1;p.delay=r.delay;p.src=r.src;
     if(r.jams){const at=i=>{const q=r.pts[Math.min(i,r.pts.length-1)],m=W.project(p,q[0],q[1],s,p.len);return m.dist<45?m.s:null};p.jams=r.jams.map(j=>({a:at(j.i),b:at(j.j),l:j.l,d:j.d})).filter(j=>j.a!=null&&j.b!=null&&j.b>j.a)}}
   const sample=(p,s)=>{const o=[],L=p.len-s,n=Math.max(2,Math.min(140,Math.ceil(L/110)));for(let i=0;i<=n;i++){const q=W.pose(p,s+L*i/n);o.push([q.x,q.z])}return o};
-  return{ll,xz,cover,bias,overlap,apply,sample,ttAlong,
+  // події на дорозі: аварії, роботи, перекриття
+  const IC={1:['crash','Аварія'],3:['A-30','Небезпека на дорозі'],5:['A-15','Слизько'],6:['jam','Затор'],7:['work','Закрита смуга'],8:['B-1','Дорогу перекрито'],9:['work','Дорожні роботи'],11:['A-30','Вода на дорозі'],14:['A-30','Зламане авто']};
+  async function incidents(){if(!keys.tomtom)return[];const f=encodeURIComponent('{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,delay,events{description},from,to}}}'),r=await get(`${TT}traffic/services/5/incidentDetails?key=${encodeURIComponent(keys.tomtom)}&bbox=18.79,50.195,19.24,50.335&fields=${f}&language=pl-PL&timeValidityFilter=present`);
+    return(r.incidents||[]).map(q=>{const k=IC[q.properties&&q.properties.iconCategory],g=q.geometry;if(!k||!g)return null;const P=(g.type==='Point'?[g.coordinates]:g.coordinates).map(c=>xz(c[1],c[0]));return{c:k[0],text:k[1],P,cat:q.properties.iconCategory,delay:q.properties.delay||0}}).filter(Boolean)}
+  return{incidents,ll,xz,cover,bias,overlap,apply,sample,ttAlong,
     get on(){return!!(keys.tomtom||keys.google)},
     async best(a,b,h){let er;if(keys.google)try{return await gBest(a,b,h)}catch(e){er=e}if(keys.tomtom)return ttBest(a,b,h);throw er||new Error('no key')},
     async along(p,s){return keys.tomtom?ttAlong(sample(p,s)):null},
