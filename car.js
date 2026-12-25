@@ -61,9 +61,9 @@ root.Car3D=function(T){
   tl([[.79,1.02],[.745,1.7],[.66,2.03],[.45,2.13],[0,2.165]],GAP,G5);tl([[-.02,1.125],[.5,1.09],[.74,.96]],['#0a0b0c','rgb(20,0,0)'],.05);tl([[.06,1.07],[.55,.95]],['#020202','rgb(20,0,0)'],.013);
   
   const tx=c=>{const t=new T.CanvasTexture(c);t.anisotropy=8;t.flipY=false;return t};
-  const U={t0:{value:tx(A)},t1:{value:tx(Bc)},sky:{value:new T.Color('#9cc4ec')},hor:{value:new T.Color('#eef3f7')},gnd:{value:new T.Color('#8c929d')},sun:{value:new T.Vector3(-.5,.78,.38).normalize()},sunI:{value:1},amb:{value:1},tail:{value:.55},tl:{value:0},tr:{value:0},hd:{value:.35},lamp:{value:0},wh:{value:1}};
+  const U={t0:{value:tx(A)},t1:{value:tx(Bc)},sky:{value:new T.Color('#9cc4ec')},hor:{value:new T.Color('#eef3f7')},gnd:{value:new T.Color('#8c929d')},sun:{value:new T.Vector3(-.5,.78,.38).normalize()},sunI:{value:1},amb:{value:1},tail:{value:.55},tl:{value:0},tr:{value:0},hd:{value:.35},lamp:{value:0},wh:{value:1},np:{value:0}};
   const mat=(o={},def={})=>new T.ShaderMaterial({uniforms:{...U,base:{value:new T.Color(o.c||'#0b0c0f')},refl:{value:o.r??.55}},defines:def,side:T.DoubleSide,transparent:true,vertexShader:`varying vec3 P;varying vec3 N;varying vec3 Wp;varying vec2 vUv;void main(){P=position;vUv=uv;N=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);Wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-   fragmentShader:`varying vec3 P;varying vec3 N;varying vec3 Wp;varying vec2 vUv;uniform sampler2D t0,t1;uniform vec3 sky,hor,gnd,sun,base;uniform float sunI,amb,tail,tl,tr,hd,lamp,refl,wh;
+   fragmentShader:`varying vec3 P;varying vec3 N;varying vec3 Wp;varying vec2 vUv;uniform sampler2D t0,t1;uniform vec3 sky,hor,gnd,sun,base;uniform float sunI,amb,tail,tl,tr,hd,lamp,refl,wh,np;
     vec3 env(vec3 r){float y=r.y;vec3 c=mix(hor,sky,pow(clamp(y,0.,1.),.55));
       float az=atan(r.x,r.z);float sk=.07+.05*sin(az*7.)+.035*sin(az*17.+1.7)+.02*sin(az*41.);c=mix(c,hor*.42,smoothstep(sk+.02,sk-.02,y)*smoothstep(-.02,.0,y)*.8);
       c+=hor*.35*smoothstep(.2,.0,abs(y-.5-.1*sin(az*2.+.6)))*smoothstep(.97,.75,y);c=mix(c,gnd*(.75+.25*smoothstep(-.02,-.5,y)),smoothstep(.0,-.03,y));
@@ -76,6 +76,8 @@ root.Car3D=function(T){
       #else
       vec3 al=base;vec3 k=vec3(refl,0.,0.);
       #endif
+      // уночі та сама машина в перламутровій фарбі: чорну на темній дорозі не видно
+      float pm=np*smoothstep(.07,.025,abs(k.r-.549))*smoothstep(.034,.05,al.b)*smoothstep(.2,.1,al.r);al=mix(al,vec3(.86,.89,.94),pm);
       float gl=k.r,nv=max(dot(n,v),0.),metal=smoothstep(.9,1.,gl);float ao=mix(.35,1.,smoothstep(.15,.95,P.y));
       #ifdef WHEEL
       ao=.8;
@@ -85,6 +87,7 @@ root.Car3D=function(T){
       float f0=mix(.19,.23,smoothstep(.6,.85,gl));vec3 F=mix(vec3(f0+(1.-f0)*pow(1.-nv,5.)),al+.1,metal);float g=smoothstep(.12,.5,gl);
       c+=env(r)*F*g*mix(ao,1.,.35)*mix(1.,1.25,smoothstep(.6,.85,gl)*(1.-metal));
       c+=vec3(hor)*(1.-g)*.05*pow(1.-nv,3.)*ao;
+      c+=al*pm*(.36+.34*n.y+.10*max(dot(n,normalize(vec3(-.5,.3,-.4))),0.))*mix(.75,1.,ao);
       #ifdef BODY
       c+=vec3(1.,.10,.07)*k.g*tail*1.25+vec3(1.,.5,.3)*pow(k.g,3.)*max(tail-.6,0.);
       if(P.z<0.||abs(P.x)>2.)c=mix(c,vec3(1.,.62,.10),k.b*1.6*(P.x>0.?tl:tr));else c+=vec3(.95,.98,1.)*k.b*hd;
@@ -126,7 +129,7 @@ root.Car3D=function(T){
       const cp=put(new T.CylinderGeometry(.036,.042,.03,20),M1('#22262b',.6,{WHEEL:1}),s*.085,0,0,w);cp.rotation.z=PI/2}}
   const un=put(new T.PlaneGeometry(1.5,4.2),M1('#050607',0),0,.25,0);un.rotation.x=PI/2;
   let ph=0,br=0,nt=false;const cv=(u,c)=>U[u].value.set(c);
-  const api={g:G,night(n){nt=n;cv('sky',n?'#0c1424':'#9cc4ec');cv('hor',n?'#39475e':'#eef3f7');cv('gnd',n?'#262c36':'#8c929d');U.sunI.value=n?.0:1;U.amb.value=n?.7:1;U.lamp.value=n?.9:0;U.hd.value=n?1.2:.35},
+  const api={g:G,night(n){nt=n;cv('sky',n?'#0c1424':'#9cc4ec');cv('hor',n?'#39475e':'#eef3f7');cv('gnd',n?'#262c36':'#8c929d');U.sunI.value=n?.0:1;U.amb.value=n?.7:1;U.lamp.value=n?.9:0;U.hd.value=n?1.2:.35;U.np.value=n?1:0},
     roll(d){for(const w of wheels)w.rotation.x+=d/.36},
     light(dt,side,brake){ph=side?(ph+dt)%.76:0;const on=side&&ph<.4?1:0;U.tl.value=side<0?on:0;U.tr.value=side>0?on:0;br+=((brake?1:0)-br)*min(1,dt*12);U.tail.value=(nt?.8:.4)+br*.75;if(api.glow)api.glow.opacity=(nt?.35:0)+br*(nt?.5:.3)}};return api}
 })(typeof window!=='undefined'?window:globalThis);

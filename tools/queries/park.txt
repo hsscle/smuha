@@ -1,0 +1,5 @@
+[out:json][timeout:200][bbox:50.195,18.79,50.335,19.24];
+way["highway"][~"^parking:"~"."];
+out tags;
+(way["boundary"="parking"];relation["boundary"="parking"];relation["name"~"[Ss]tref.*[Pp]arkow"];way["name"~"[Ss]tref.*[Pp]arkow"];node["amenity"="parking_entrance"];way["amenity"="parking_space"]["access"!="private"];node["vending"="parking_tickets"];node["amenity"="vending_machine"]["vending"~"parking"];);
+out body geom;

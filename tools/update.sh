@@ -10,9 +10,9 @@ get(){ local q=$1 f="$W/data/$1.json" u n
     if curl -sSf -m 240 -A "smuha-map/1.0 (+https://github.com/hsscle/smuha)" -o "$f" --data-urlencode "data@$T/queries/$q.txt" "$u" && python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d.get("elements") and not d.get("remark") else 1)' "$f"; then echo "$q $(stat -c %s "$f")"; sleep 4; return 0; fi
     sleep 10; done; sleep $((n*45)); done; echo "не завантажилось: $q" >&2; return 1; }
 for q in "$T"/queries/*.txt; do get "$(basename "$q" .txt)"; done
-cd "$W"; cp "$T"/*.py .
-python3 build.py; python3 build2.py; python3 build3.py; python3 search.py
+cd "$W"; cp "$T"/*.py "$T/zones.json" .
+python3 build.py; python3 build2.py; python3 build3.py; python3 search.py; python3 build4.py
 node "$T/check.js" "$ROOT" "$W/site"
-for f in roads meta ctl green land big buildings rails lamps addr poi towns; do cp "$W/site/$f.json" "$ROOT/$f.json"; done
+for f in roads meta ctl green land big buildings rails lamps addr poi towns park; do cp "$W/site/$f.json" "$ROOT/$f.json"; done
 V=$(cat "$ROOT"/*.json "$ROOT/three.min.js" | md5sum | cut -c1-8); sed -i "s/smuha-map-[0-9a-f]\{8\}/smuha-map-$V/" "$ROOT/sw.js"
 date +%F > "$ROOT/mapdate.txt"; echo "готово, карта $V"

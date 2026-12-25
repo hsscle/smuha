@@ -221,7 +221,7 @@ function World(roads,meta,ctl){
       else if(q.kind==='merge'&&A.link&&!B.link&&B.c<2)man.push({s:S,i,t:'merge',to:nm(i+1),dst:[[],[]]});
       else if(q.kind==='x'){const a=q.net*DEG;if(Math.abs(a)>40){man.push({s:S,i,t:a>150||a<-150?'uturn':a>0?(a<62?'slightR':'right'):(a>-62?'slightL':'left'),to:nm(ahead(i,38)[0]),dst:dst(i+1)});let k=i+1,d=0;while(k<n-1&&d+lk(R[k]).len<40){d+=lk(R[k]).len;k++}skip=k-1}}}
     man.push({s:cum[cum.length-1],i:n-1,t:'end',to:['',''],dst:[[],[]]});
-    const via=R.via?{...R.via,s:endS(R.via.k)}:null;if(via){man.push({s:via.s,i:via.k,t:'via',to:['',via.name],dst:[[],[]]});man.sort((a,b)=>a.s-b.s||(a.t==='via'?-1:1))}
+    const vias=(R.vias||[]).map(v=>({...v,s:endS(v.k)}));if(vias.length){for(const via of vias)man.push({s:via.s,i:via.k,t:'via',to:['',via.name],dst:[[],[]]});man.sort((a,b)=>a.s-b.s||(a.t==='via'?-1:1))}
     const ev=[];R.forEach((e,i)=>{const l=lk(e),L=l.len-(i?0:start);for(const[p,t,f]of l.f){const d=(e&1?l.len-p:p)-(i?0:start);if(d<0)continue;if((t===3||t===4)&&f&&(e&1?-1:1)!==f)continue;const g=eS[i]+(endS(i)-eS[i])*d/L;if(!ev.some(q=>q.t===t&&Math.abs(q.s-g)<(t===1?60:t===9?25:6)))ev.push({s:g,t,f,i})}});ev.sort((a,b)=>a.s-b.s);
     // швидкість
     const V=P.map(p=>{const w=lk(R[p[3]]).w;return Math.min(lim(w),w.c===0?115:lim(w))/3.6});
@@ -230,17 +230,18 @@ function World(roads,meta,ctl){
     for(let i=P.length-2;i>=0;i--)V[i]=Math.min(V[i],Math.sqrt(V[i+1]**2+2*1.6*(cum[i+1]-cum[i])));
     for(let i=1;i<P.length;i++)V[i]=Math.min(V[i],Math.sqrt(V[i-1]**2+2*1.9*(cum[i]-cum[i-1])));
     const T=[0];for(let i=1;i<P.length;i++)T.push(T[i-1]+(cum[i]-cum[i-1])/Math.max(1.2,(V[i]+V[i-1])/2));
-    return{R,via,P,cum,V,T,man,ev,changes,eS,endS,maps,len:cum[cum.length-1],info,start,laneAt:s=>{const k=idx(cum,s);return[R[P[k][3]],P[k][4],P[k][3]]},ending:s=>{const k=idx(cum,s),i=P[k][3],g=e0[i]+(s-eS[i])/((endS(i)-eS[i])||1)*(lk(R[i]).len-(i?0:start));let t=0;while(t<M-1&&(st[t][0]<i||st[t][0]===i&&e0[i]+st[t][1]+st[t][2]/2<g))t++;return ends[t][Math.min(P[k][4],ends[t].length-1)]}}}
+    return{R,vias,P,cum,V,T,man,ev,changes,eS,endS,maps,len:cum[cum.length-1],info,start,laneAt:s=>{const k=idx(cum,s);return[R[P[k][3]],P[k][4],P[k][3]]},ending:s=>{const k=idx(cum,s),i=P[k][3],g=e0[i]+(s-eS[i])/((endS(i)-eS[i])||1)*(lk(R[i]).len-(i?0:start));let t=0;while(t<M-1&&(st[t][0]<i||st[t][0]===i&&e0[i]+st[t][1]+st[t][2]/2<g))t++;return ends[t][Math.min(P[k][4],ends[t].length-1)]}}}
   const idx=(c,s)=>{let lo=0,hi=c.length-1;while(hi-lo>1){const m=lo+hi>>1;c[m]<=s?lo=m:hi=m}return lo};
-  function routeVia(starts,via,goal,b0){const a=route(starts,via.g,b0);if(!a)return null;return leg2(a,via,goal,b0)}
-  function leg2(a,via,goal,b0){const l=a[a.length-1],nd=to(l);if(goal.has(nd))return a;const S=out[nd].filter(e=>e!==(l^1)&&allowed(l,e)).map(e=>[e,cost(e)]);const b=(S.length?route(S,goal,b0):null)||route(out[nd].map(e=>[e,cost(e)]),goal,b0);if(!b)return null;const r=a.concat(b);r.via={...via,k:a.length-1};return r}
-  const cut=(R,i)=>{const q=R.slice(i);if(R.via&&R.via.k>=i)q.via={...R.via,k:R.via.k-i};return q};
+  // маршрут через зупинки по порядку: via одна або список
+  function routeVia(starts,via,goal,b0){const L=[].concat(via),a=route(starts,L[0].g,b0);return a&&legs(a,L,goal,b0)}
+  function legs(a,L,goal,b0){const V=[];let r=a;for(let i=0;i<L.length;i++){V.push({...L[i],k:r.length-1});const g=i+1<L.length?L[i+1].g:goal,l=r[r.length-1],nd=to(l);if(g.has(nd))continue;const S=out[nd].filter(e=>e!==(l^1)&&allowed(l,e)).map(e=>[e,cost(e)]),b=(S.length?route(S,g,b0):null)||route(out[nd].map(e=>[e,cost(e)]),g,b0);if(!b)return null;r=r.concat(b)}r.vias=V;return r}
+  const cut=(R,i)=>{const q=R.slice(i);if(R.vias)q.vias=R.vias.filter(v=>v.k>=i).map(v=>({...v,k:v.k-i}));return q};
   function pose(p,s){const i=idx(p.cum,clamp(s,0,p.len)),a=p.P[i],b=p.P[i+1],t=clamp((s-p.cum[i])/((p.cum[i+1]-p.cum[i])||1),0,1);return{x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,y:a[2]+(b[2]-a[2])*t,v:p.V[i]+(p.V[i+1]-p.V[i])*t,t:p.T[i]+(p.T[i+1]-p.T[i])*t,i}}
   const locate=(p,s)=>{const i=p.P[idx(p.cum,s)][3],a=p.eS[i],b=p.endS(i),l=lk(p.R[i]).len,o=i?0:p.start;return[i,o+(l-o)*clamp((s-a)/((b-a)||1),0,.98)]};
   // проїхати повз маневр: пряме ребро замість маршрутного + новий маршрут
-  function miss(p,k,goal){const m=p.man[k];if(!m||m.t==='end'||m.t==='merge'||m.t==='via')return null;const via=p.via&&p.via.k>m.i?p.via:null;const A=p.R[m.i],B=p.R[m.i+1];
+  function miss(p,k,goal){const m=p.man[k];if(!m||m.t==='end'||m.t==='merge'||m.t==='via')return null;const via=(p.vias||[]).filter(v=>v.k>m.i);const A=p.R[m.i],B=p.R[m.i+1];
     const alt=out[to(A)].filter(e=>e!==B&&allowed(A,e)&&!(lk(e).w.rb)).sort((a,b)=>(lk(a).w.link-lk(b).w.link)||Math.abs(ang(A,a))-Math.abs(ang(A,b)));
-    for(const f of alt){if(Math.abs(ang(A,f))*DEG>60)continue;const r=route([[f,cost(f)]],via?via.g:goal);if(r){const q=p.R.slice(0,m.i+1).concat(r);if(!via)return q;const j=leg2(q,via,goal);if(j)return j}}return null}
+    for(const f of alt){if(Math.abs(ang(A,f))*DEG>60)continue;const r=route([[f,cost(f)]],via.length?via[0].g:goal);if(r){const q=p.R.slice(0,m.i+1).concat(r);if(!via.length)return q;const j=legs(q,via,goal);if(j)return j}}return null}
   return{setPref(f){pref=f},rings,ringAt,cams,links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,clash,route,routeVia,cut,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H}
 }
 const xy=(la,lo)=>[(lo-19.015)*111320*Math.cos(50.265*Math.PI/180),-(la-50.265)*111195];
