@@ -58,7 +58,12 @@ for e in L('data/poi.json')['elements']+L('data/big.json')['elements']:
     y=int((e.get('timestamp') or str(NOW))[:4])
     for k in('check_date','survey:date','check_date:opening_hours','opening_date','start_date'):
         m=re.match(r'20\d\d',t.get(k,''));y=max(y,int(m.group())) if m and int(m.group())<=NOW else y
-    M.setdefault(n,[]).append((*P(c['lat'],c['lon']),y,t))
+    # скільки днів тому місце востаннє правили або перевіряли
+    ds=[(e.get('timestamp') or '')[:10]]+[t.get(k,'')[:10] for k in('check_date','survey:date','check_date:opening_hours')];ag=9999
+    for q in ds:
+        try:ag=min(ag,max(0,(datetime.date.today()-datetime.date.fromisoformat(q)).days))
+        except ValueError:pass
+    M.setdefault(n,[]).append((*P(c['lat'],c['lon']),y,t,ag if e.get('timestamp') else 0))
 def meta(n,x,z,R=60):
     b=None
     for r in M.get(n,()):
@@ -92,8 +97,9 @@ def verdict(n,c,x,z,m,R=170):
     if k in TRUST:
         if any(math.hypot(o['x']-x,o['z']-z)<220 for o in atp[k]):return 'ok',NOW
         return ('gone' if y<NOW-1 else 'ok'),y
-    if y>=NOW-2:return 'ok',y
-    if any(not q[2]['shut'] and q[2]['cf']>=.5 for q in g):return 'ok',NOW
+    # сама карта: їжі віримо рік, решті півтора; старіше мусить підтвердити друге джерело
+    if (m[4] if m else 0)<=(365 if c==4 else 550):return 'ok',y
+    if any(not q[2]['shut'] and q[2]['cf']>=(.65 if c==4 else .55) for q in g):return 'ok',NOW
     return 'old',y
 out=[];used=set()
 for r in POI:
@@ -162,6 +168,12 @@ for o in sorted(O,key=lambda o:(-o['atp'],-o['cf'])):
     a=re.sub(r'^ul\. ?','',a)[:60]
     if have(n,o['b'],x,z,o['c'],170 if o['c'] in(1,2,5) else 120):continue
     r=[n,o['c'],x,z,a,t.title() if t.isupper() else t];put(r);new.append(r);add[o['c']]+=1
+# на місці давно не перевіреного кафе чи магазину вже стоїть інше, підтверджене: старе прибираємо
+FN=C.defaultdict(list)
+for r in out+new:
+    if len(r)<7 or not r[6]:FN[r[2]//40,r[3]//40].append(r)
+rep=[r for r in out if len(r)>6 and r[6] and r[1] in(2,4,5) and any(q[1]==r[1] and sim(q[0],r[0])<.6 and math.hypot(q[2]-r[2],q[3]-r[3])<18 for i in(-1,0,1) for j in(-1,0,1) for q in FN.get((r[2]//40+i,r[3]//40+j),()))]
+rs={id(r) for r in rep};out=[r for r in out if id(r) not in rs];print('на цьому місці вже інше:',len(rep),[r[0] for r in rep[:8]])
 out+=new;out.sort(key=lambda r:(r[0],r[2]))
 open('site/poi.json','w').write('[\n'+',\n'.join(J(q) for q in out)+'\n]\n')
 print('місця OSM:',dict(st),'додано',sum(add.values()),dict(add),'разом',len(out),os.path.getsize('site/poi.json')//1024,'KB');log.sort();print('прибрано, приклади:',log[:6],log[-12:])

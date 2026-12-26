@@ -7,7 +7,8 @@ const KW=[[1,'заправка азс stacja бензин паливо orlen'],[
 // як слово звучить українською -> як воно пишеться польською
 const TRN=new Map(Object.entries({'галерея':'galeria','торговий':'handlowe','центр':'centrum|center|centre','вокзал':'dworzec','лікарня':'szpital','ринок':'rynek','площа':'plac','університет':'uniwersytet','політехніка':'politechnika','школа':'szkoła','стадіон':'stadion','костел':'kościół','церква':'kościół','музей':'muzeum','театр':'teatr','кіно':'kino','кінотеатр':'kino','зоопарк':'zoo','аквапарк':'aquapark','парк':'park','кільце':'rondo','ставок':'staw','озеро':'jezioro','цвинтар':'cmentarz','готель':'hotel','аеропорт':'lotnisko','поліція':'policja','пошта':'poczta','бібліотека':'biblioteka','суд':'sąd','замок':'zamek','шахта':'kopalnia','автовокзал':'autobusowy','вулиця':'ulica','кладовище':'cmentarz','силезія':'silesia','сілезія':'silesia','сіті':'city','ікеа':'ikea','бєдронка':'biedronka','бедронка':'biedronka','жабка':'żabka','макдональдс':"mcdonald's",'макдональдз':"mcdonald's",'мак':"mcdonald's"}).map(([a,b])=>[fold(a),b.split('|').map(x=>fold(x).split(' ')[0])]));
 const DROP=new Set(['ul','ulica','al','alea','aleia','pl','plac','os','im']);
-function Find(addr,poi,towns,big=[]){
+function Find(addr,poi,towns,big=[]){// правка власника телефона: інша назва або місця вже немає
+  function fix(o,n,x,z,r){for(let i=E.length;i--;){const e=E[i];if(e.name===o&&e.k!=='a'&&Math.hypot(e.x-x,e.z-z)<r){if(n){e.name=n;e.f=fold(n).split(' ');e.y=0}else E.splice(i,1)}}}
   const E=[];
   for(const r of addr){const n=(r.length-2)/3,m=2+3*(n>>1);E.push({k:'s',name:r[0],city:r[1],x:r[m+1],z:r[m+2],r,f:fold(r[0]).split(' '),g:fold(r[1]).split(' '),w:Math.min(2,Math.log10(n+1))})}
   for(const p of poi)E.push({k:'p',name:p[0],cat:p[1],x:p[2],z:p[3],sub:p[4],city:p[5],f:fold(p[0]).split(' '),g:fold(p[4]+' '+p[5]).split(' '),w:(p[1]===3||p[1]===8?2.2:p[1]===6||p[1]===11?.8:0)-(p[6]?2.4:0),y:p[6]});
@@ -34,6 +35,6 @@ function Find(addr,poi,towns,big=[]){
   function at(x,z,R=90){let b=null,bd=R;const cx=Math.floor(x/80),cz=Math.floor(z/80);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const[r,k]of grid.get(gk(cx+i,cz+j))||[]){const d=Math.hypot(r[k+1]-x,r[k+2]-z);if(d<bd){bd=d;b=[r,k]}}return b?{name:b[0][0]+' '+b[0][b[1]],sub:b[0][1]||town(x,z)}:null}
   // усі місця одного виду: для «заїхати по дорозі»
   function cat(k){const N={7:'Паркінг',13:'Зарядна станція',1:'Заправка'},o=[];for(const e of E)if(e.cat===k&&(e.k==='b'||e.k==='p'&&!e.dup&&!e.y)&&!e.in)o.push({name:e.name,x:e.x,z:e.z,cat:k,sub:e.sub||''});for(const b of big)if(b[0]===k&&!b[1]&&N[k]&&(k!==7||b[3]>900))o.push({name:N[k],x:b[4]/10,z:b[5]/10,cat:k,sub:b[6]||''});return o}
-  return{search,at,fold,town,cat}}
+  return{search,fix,at,fold,town,cat}}
 if(typeof module!=='undefined')module.exports=Find;else root.Find=Find;
 })(this);

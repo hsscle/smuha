@@ -1,3 +1,4 @@
+import os
 # Проїзди: парковки, під'їзди до магазинів, двори. Результат: site/srv.json, а місця для авто: site/bays.json
 import json,math,collections as C,os
 CLAT,CLON=50.265,19.015;MX=111320*math.cos(math.radians(CLAT));MY=111195
@@ -32,6 +33,24 @@ def N(i,p):
     return idx[i]
 def dseg(p,a,b):
     dx,dy=b[0]-a[0],b[1]-a[1];t=max(0,min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy or 1)));return math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])
+# ---- що не пускає машину: стовпчики, ворота, шлагбауми
+HARD={'bollard','block','jersey_barrier','planter','log','debris','fence','wall','chain','cycle_barrier','turnstile','full-height_turnstile','kissing_gate','wicket_gate','stile','guard_rail','hedge','barrier_board'};SOFT={'gate':3,'sliding_gate':3,'lift_gate':4,'swing_gate':4,'parking_barrier':4,'yes':3}
+OPEN={'yes','permissive','designated','destination','customers','public'};SHUT={'no','private','permit','delivery','residents','agricultural','forestry','emergency','official','employees','psv','bus'}
+def acc(t):
+    for k in('motorcar','motor_vehicle','vehicle','access'):
+        if k in t:return t[k].split(';')[0].strip()
+    return ''
+def kind(t):
+    b=t.get('barrier','');a=acc(t)
+    if a in OPEN:return 0
+    if b in HARD:return 1 if t.get('bollard') not in('rising','removable') else 2
+    if b in SOFT:return 2 if a in SHUT or t.get('locked')=='yes' else SOFT[b]
+    return 0
+BN={}
+if os.path.exists('data/barrier.json'):
+    for e in L('barrier'):
+        k=kind(e['tags'])
+        if k:BN[e['id']]=(k,e['lat'],e['lon'])
 KN={'parking_aisle':1,'driveway':2,'drive-through':3};ways=[]
 for e in W:
     g=e['tags'];Q=[(i,P(q['lat'],q['lon'])) for i,q in zip(e['nodes'],e['geometry'])];ow=g.get('oneway')
@@ -43,13 +62,31 @@ for e in W:
             d=dseg(Q[i][1],Q[a][1],Q[b][1])
             if d>m:m=d;k=i
         if k>0:rdp(a,k);o.append(Q[k]);rdp(k,b)
-    ke=[i for i,q in enumerate(Q) if i in(0,len(Q)-1) or use[q[0]]>1 or q[0] in nid]
+    ke=[i for i,q in enumerate(Q) if i in(0,len(Q)-1) or use[q[0]]>1 or q[0] in nid or q[0] in BN]
     for a,b in zip(ke,ke[1:]):rdp(a,b);o.append(Q[b])
     fl=(1 if ow in('yes','1','true','-1') else 0)|KN.get(g.get('service'),0)<<1|(8 if g.get('access') in('customers','destination') else 0)|(16 if g.get('tunnel','no')!='no' or g.get('covered','no')!='no' or str(g.get('layer','')).startswith('-') else 0)
     ways.append([fl]+[N(i,p) for i,p in o])
 J=lambda o:json.dumps(o,separators=(',',':'))
 _m=json.load(open('site/meta.json'))[1]
-open('site/srv.json','w').write('['+J(co)+',\n['+',\n'.join(map(J,ways))+'],'+str(sum((i%97+1)*v for i,v in enumerate(_m)))+']\n')
+# те саме на вулицях: точка й вид; і вулиці, куди можна лише до мешканців
+MB=[];MW=[]
+WS=json.load(open('wsrc.json'));osm2=C.defaultdict(list)
+for k,v in WS.items():osm2[int(v[0])].append(int(k))
+seen=set();rep=C.Counter()
+for e in L('roads'):
+    if e['type']!='way':continue
+    t=e['tags'];big=t['highway'].split('_')[0] in('motorway','trunk','primary','secondary','tertiary')
+    for i in e['nodes']:
+        if i in BN and i not in seen:
+            seen.add(i);k,a,o=BN[i];rep[(k,t['highway'])]+=1
+            # стовпчик на великій дорозі майже завжди стоїть на острівці чи переході, а не поперек неї
+            if big and k==1:continue
+            MB.append([*P(a,o),k])
+    a=acc(t)
+    if a in('destination','residents','delivery','permit','private','no','agricultural','forestry','customers') and e['id'] in osm2:
+        for w in osm2[e['id']]:MW.append([w,2 if a in('no','private','permit','agricultural','forestry') else 5])
+print('перепони на вулицях',dict(rep),'лише до мешканців',len(MW))
+open('site/srv.json','w').write('['+J(co)+',\n['+',\n'.join(map(J,ways))+'],'+str(sum((i%97+1)*v for i,v in enumerate(_m)))+',\n'+J([[N(i,None),BN[i][0]] for i in BN if i in idx or i in nid and i in use])+',\n'+J(MB)+',\n'+J(MW)+']\n')
 port=len({n for w in ways for n in w[1:] if n<NN})
 print('srv',len(ways),'проїздів',len(co)//2,'точок',port,'виїздів на вулиці',dict(skip),os.path.getsize('site/srv.json')//1024,'KB')
 b=[]

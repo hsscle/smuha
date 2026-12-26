@@ -40,6 +40,12 @@ function Map2D(cv,W,D,on){
   // своя точка і промінь живуть окремо від карти: телефон повертається, а карту перемальовувати не треба
   const mk=document.createElement('div');mk.className='mk';mk.hidden=true;mk.innerHTML='<i class="ac"></i><i class="bm"></i><i class="dt"></i>';cv.after(mk);const[mA,mB]=mk.children;let mS='',mR='',mH='';
   let ld=null;function mine(){if(!me){if(!mk.hidden)mk.hidden=true;return}if(mk.hidden)mk.hidden=false;const[a,b]=S(me.x,me.z),t=`translate(${a.toFixed(1)}px,${b.toFixed(1)}px)`;if(t!==mS)mk.style.transform=mS=t;const r=Math.min(140,me.acc*k),q=r>14?(r/50).toFixed(2):'0';if(q!==mR)mA.style.transform=`scale(${mR=q})`;const hd=me.hd!=null&&(me.v||0)>1.5||beam==null?me.hd:beam,u=hd==null?'':((hd+rot)*57.29578).toFixed(1);if(u!==mH){mH=u;mB.style.opacity=u?1:0;if(u)mB.style.transform=`rotate(${u}deg)`}}
+  // затори на всій карті: плитки TomTom, зсунуті у наші координати. Раз на 3 хвилини свіжі, старі тримаємо, поки нові не прийшли
+  const FT=new Map(),R0=20037508.343,MX=111320*Math.cos(50.265*Math.PI/180),tx=z=>x=>(19.015+x/MX+180)/360*2**z,ty=z=>v=>{const a=(50.265-v/111195)*Math.PI/180;return(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*2**z},ix=z=>t=>(t/2**z*360-180-19.015)*MX,iz=z=>t=>-(Math.atan(Math.sinh(Math.PI*(1-2*t/2**z)))*180/Math.PI-50.265)*111195;let fE=0,fT=0,fN=0;
+  function flow(c){const T=D.flow&&D.flow();if(!T||k<.028||fE>3&&performance.now()-fN<6e4)return;const z=Math.max(10,Math.min(17,Math.round(Math.log2(50035*k*Math.max(1,dp*.6))))),[A,B]=BB(),fx=tx(z),fy=ty(z),gx=ix(z),gz=iz(z),now=performance.now(),x0=Math.floor(fx(A[0])),x1=Math.floor(fx(B[0])),y0=Math.floor(fy(A[1])),y1=Math.floor(fy(B[1]));if((x1-x0+1)*(y1-y0+1)>30)return;fT=now;
+    for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){const q=z+'/'+i+'/'+j;let t=FT.get(q);if(!t)FT.set(q,t={im:null,t:-1e9,l:0});t.u=now;if(!t.l&&now-t.t>18e4){t.l=1;t.t=now;const m=new Image();m.onload=()=>{t.im=m;t.l=0;fE=0;dirty=true;on.wake&&on.wake()};m.onerror=()=>{t.l=0;t.t=now-15e4;fE++;fN=performance.now()};m.src=T(z,i,j)}
+      if(t.im){const a=gx(i),b=gz(j);c.drawImage(t.im,a,b,gx(i+1)-a,gz(j+1)-b)}}
+    if(FT.size>90)for(const[q,t]of[...FT].sort((a,b)=>a[1].u-b[1].u).slice(0,FT.size-70))FT.delete(q)}
   function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(w!==vw||h!==vh){vw=w;vh=h;dp=Math.min(devicePixelRatio||1,2.5);cv.width=w*dp;cv.height=h*dp;lk=0;ld=null;dirty=true}
     if(anim){const t=Math.min(1,(performance.now()-anim.t)/anim.d),e=1-(1-t)**3;cx=anim.a[0]+(anim.b[0]-anim.a[0])*e;cz=anim.a[1]+(anim.b[1]-anim.a[1])*e;k=anim.a[2]*(anim.b[2]/anim.a[2])**e;if(anim.r!=null)spin(anim.r*(1-e));if(t>=1)anim=null;dirty=true}
     if(!P.size&&(Math.abs(vel[0])>.02||Math.abs(vel[1])>.02)){mv(vel[0]*16,vel[1]*16);vel[0]*=.93;vel[1]*=.93;dirty=true}
@@ -60,6 +66,7 @@ function Map2D(cv,W,D,on){
       for(const cas of[1,0])for(const t of ts){if(cas&&t>4.6&&k<.22)continue;for(const q of V)if(q.r[t])rd(t,q.r[t],cas)}}
     // проїзди парковок і дворів: тонкі білі лінії, видно зблизька
     if(k>.3&&W.srv){const p=pcs();c.lineWidth=Math.max(1.1/k,k>.8?3.6:2.6);c.strokeStyle=C.sv;c.globalAlpha=k<.5?.65:1;for(const q of p)c.stroke(q);c.globalAlpha=1}
+    flow(c);
     // місця, де можна стати: плями стоянок і смужки вздовж вулиць
     if(pk&&k>.035){const[a,b]=BB(),pcl=(i,j)=>{const q=i+','+j;let g=pc.get(q);if(!g){g={p:[0,1,2].map(()=>new Path2D()),s:[0,1,2].map(()=>new Path2D()),B:[],st:0};for(const o of pk.items((i+.5)*CS,(j+.5)*CS,720,false)){if(Math.floor(o.x/CS)!==i||Math.floor(o.Z/CS)!==j)continue;const c=pk.say(o).c,p=g.p[c];o.P.forEach((v,n)=>n?p.lineTo(v[0],v[1]):p.moveTo(v[0],v[1]));p.closePath();g.B.push([o,c])}pc.set(q,g)}if(k>.3&&!g.st){g.st=1;for(const o of pk.items((i+.5)*CS,(j+.5)*CS,720))if(o.strip&&Math.floor(o.x/CS)===i&&Math.floor(o.Z/CS)===j){const p=g.s[pk.say(o).c];o.P.forEach((v,n)=>n?p.lineTo(v[0],v[1]):p.moveTo(v[0],v[1]))}}return g},G=[];
       for(let i=Math.floor(a[0]/CS);i<=Math.floor(b[0]/CS);i++)for(let j=Math.floor(a[1]/CS);j<=Math.floor(b[1]/CS);j++)G.push(pcl(i,j));c.lineCap='round';

@@ -15,13 +15,15 @@ function Tracker(W,on={}){
       const a=W.atE(q.e,q.s);let c=Math.min(6,(q.d/sg)**2/2);if(mv)c+=Math.min(6,(norm(Math.atan2(a[3],a[2])-f.hd)/.42)**2/2);if(W.lk(q.e).w.c>7)c+=.5;return{e:q.e,s:q.s,c:t+c*w}}).sort((a,b)=>a.c-b.c);
     const b0=N[0].c;H=N.filter(n=>n.c-b0<16).slice(0,12);for(const h of H)h.c-=b0}
   function find(f,b,E0){if(!E0)W.openAt(f.x,f.z);const E=E0||W.edgesNear(f.x,f.z,f.v>2?f.hd:null,60).slice(0,5);if(!E.length)return null;
-    const best=E[0].score,S=E.filter(e=>e.score<best+9);const st=S.map(e=>[e.e,W.cost(e.e)*(1-e.s/W.lk(e.e).len)+(e.score-best)*1.2]);b=b||T.pin;const r=(T.via.length?W.routeVia(st,T.via,goal,b):null)||W.route(st,goal,b);if(!r)return null;
+    const best=E[0].score,S=E.filter(e=>e.score<best+9);const st=S.map(e=>[e.e,W.costFrom(e.e,e.s)+(e.score-best)*1.2]);b=b||T.pin;const r=(T.via.length?W.routeVia(st,T.via,goal,b):null)||W.route(st,goal,b);if(!r)return null;
     const h=E.find(e=>e.e===r[0]);return{r,from:Math.min(h.s,W.lk(r[0]).len*.97)}}
   function use(q,f){const old=T.car?disp():null;T.map=T.car=W.plan(q.r,{from:q.from,v:f.v||0});T.s=T.sm=0;err=errM=0;T.pend=alt=null;bad=0;T.lost=false;T.done=false;if(old)blend(old);else{T.off=[0,0];T.snap=true}changed(T.map)}
   T.start=(g,f,b=null)=>{H=[];hN=hF=0;goal=g;T.last=f;T.v=f.v||0;T.car=null;const q=find(f,b);if(!q)return false;use(q,f);tFix=clock;return true};
   // новий маршрут (об’їзд затору): b = множник ціни ребра
   T.along=b=>{if(!T.last||T.pend)return null;const q=find(T.last,b);return q?{q,plan:W.plan(q.r,{from:q.from,v:T.v})}:null};
   T.take=n=>use(n.q,T.last);
+  // попереду не проїхати: дозволяємо й розвернутися, якщо дорога двобічна
+  T.back=()=>{const f=T.last;if(!f)return false;const q0=W.pose(T.map,T.sm),E=W.edgesNear(f.x,f.z,null,60),m=E.length?E.reduce((a,b)=>Math.min(a,b.d),1e9):0,L=E.filter(e=>e.d<m+6).slice(0,6).map(e=>{const a=W.atE(e.e,e.s);return{...e,score:e.d+(Math.abs(norm(Math.atan2(a[3],a[2])-q0.h))>1.6?6:0)}}).sort((a,b)=>a.score-b.score),q=L.length?find(f,null,L):null;if(!q)return false;use(q,f);return true};
   T.goal=()=>goal;
   // зупинки по дорозі: новий список, а за потреби й нова кінцева точка
   T.stop=(v,g)=>{const o=T.via,og=goal;T.via=v||[];if(g)goal=g;const q=T.last&&find(T.last,null);if(!q||T.via.length&&!(q.r.vias||[]).length){T.via=o;goal=og;return false}use(q,T.last);return true};

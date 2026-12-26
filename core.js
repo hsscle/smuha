@@ -112,7 +112,22 @@ function World(roads,meta,ctl){
   function allowed(e,f){if((e^f)===1)return false;const r=ban.get(lk(e).wi+'_'+to(e));if(!r)return true;const w=lk(f).wi;
     const on=r.filter(q=>q[1]);if(on.length&&!on.some(q=>q[0]===w))return false;return !r.some(q=>!q[1]&&q[0]===w)}
   const lim=w=>w.ms||(w.link&&w.c<2?70:DEF[w.c]);
-  const cost=e=>{const l=lk(e),w=l.w,v=lim(w)*(w.c<2?.85:w.c<5?.72:.5)/3.6;return l.len/v+(signals.has(to(e))?7:0)};
+  const bsum=(B,e)=>{let t=0;for(const b of B)if(!b[3]||b[3]===(e&1)+1)t+=b[1];return t};
+  const cost=e=>{const l=lk(e),w=l.w,v=lim(w)*(w.c<2?.85:w.c<5?.72:.5)/3.6;return l.len/v+(signals.has(to(e))?7:0)+(l.bs?bsum(l.bs,e):0)};
+  // перепона може діяти лише в один бік: b[3] = 1 за напрямком лінії, 2 назустріч
+  // перепони на дорозі: l.bs = [[де, скільки секунд штрафу, вид]…]. Вид: 1 стовпчик, 2 приватні ворота, 3 ворота, 4 шлагбаум, 5 лише до мешканців, 6 перекрито, 7 «тут не проїхати», 8 другій карті ця дорога невідома
+  const PEN=[0,3000,1500,300,240,200,2400,9000,900],PSV=[0,3000,1500,90,25,200,2400,9000,900];
+  const costFrom=(e,s)=>{const l=lk(e),f=1-s/l.len;if(!l.bs)return cost(e)*f;const q=e&1?l.len-s:s;return(cost(e)-bsum(l.bs,e))*f+bsum(l.bs.filter(b=>e&1?b[0]<q:b[0]>q),e)};
+  const mark=(l,s,k,d=0,p=0)=>{(l.bs||(l.bs=[])).push([clamp(s,0,l.len),p||(l.w.c>7?PSV:PEN)[k],k,d])};
+  // перепони, що змінюються: перекриття з TomTom, «тут не проїхати», дороги, яких немає в другій карті
+  // q = {x,z, h: напрямок, якщо закрито лише в цей бік, r: як далеко шукати дорогу, p: штраф}
+  const mv=new Map(),mL=new Map(),along=(l,x,z)=>{let bd=1e9,bs=0;for(let i=1;i<l.pts.length;i++){const p=l.pts[i-1],r=l.pts[i],dx=r[0]-p[0],dz=r[1]-p[1],u=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz||1),0,1),d=hyp(p[0]+dx*u-x,p[1]+dz*u-z);if(d<bd){bd=d;bs=l.cum[i-1]+u*(l.cum[i]-l.cum[i-1])}}return bs};
+  function setMarks(k,Q){mL.set(k,Q);for(const l of mv.get(k)||[])if(l.bs){l.bs=l.bs.filter(b=>b[2]!==k);if(!l.bs.length)l.bs=null}const T=new Set();mv.set(k,T);let n=0;
+    for(const q of Q){const E=edgesNear(q.x,q.z,q.h??null,q.r||14);const e=E.find(e=>{if(q.h==null)return true;const a=atE(e.e,e.s);return Math.abs(norm(Math.atan2(a[3],a[2])-q.h))<.6});if(!e)continue;const put=l=>{const s=along(l,q.x,q.z),d=q.h==null?0:(e.e&1)+1;if(l.bs&&l.bs.some(b=>b[2]===k&&(b[3]||0)===d&&Math.abs(b[0]-s)<30))return;mark(l,s,k,d,q.p);T.add(l);n++};let l=lk(e.e);put(l);while(l.par!=null&&links[l.par]&&links[l.par]!==l){l=links[l.par];put(l)}}return n}
+  // відкрилися нові проїзди: позначки «тут не проїхати» ставимо й на них
+  const remark=()=>{for(const k of[7,6,8])if(mL.has(k)&&mL.get(k).length)setMarks(k,mL.get(k))};
+  // що перегороджує маршрут: місця вздовж нього
+  const barsOn=(p,s0=0)=>{const o=[];p.R.forEach((e,i)=>{const l=lk(e);if(l.bs)for(const b of l.bs){if(b[3]&&b[3]!==(e&1)+1)continue;const s=p.eS[i]+(p.endS(i)-p.eS[i])*((e&1?l.len-b[0]:b[0])/(l.len||1));if(s>s0+2)o.push({s,k:b[2],l})}});return o.sort((a,b)=>a.s-b.s)};
   const turnCost=(e,f)=>{const a=ang(e,f)*DEG;return Math.abs(a)<40?0:Math.abs(a)>150?45:a>0?3:6};
   // маршрут не має суперечити стрілкам на смугах: якщо жодна смуга не дозволяє маневр, шукаємо інший шлях
   function clash(R){const n=R.length;for(let i=0;i<n-1;i++){const A=R[i],t=turnStr(A);if(!t||smooth(to(A)))continue;let k=i+1,d=38;while(k<n-1&&d>lk(R[k]).len){d-=lk(R[k]).len;k++}const p=atE(R[k],Math.min(d,lk(R[k]).len)),a=norm(Math.atan2(p[3],p[2])-headIn(A))*DEG;if(Math.abs(a)<50||lk(R[i+1]).w.rb)continue;
@@ -132,10 +147,12 @@ function World(roads,meta,ctl){
   // ---- проїзди: парковки, під'їзди, двори. Самі по собі не беруть участі в маршрутах: відкриваються лише біля початку, зупинки і цілі
   let SV=null;const sv=[],RX=new Set(),touched=new Set();let NX=0;
   // sig: проїзди зібрані саме до цих доріг; після оновлення карти в кеші може лежати різне
-  function attach([co,W0,sig]){if(SV)return;if(sig!=null&&sig!==SIG)return;for(let i=0;i<co.length;i++)nd.push(co[i]);NX=nd.length/2;{const h=new Float32Array(NX+6000);h.set(H);H=h;api0.H=H}
+  function attach([co,W0,sig,B1=[],B2=[],B3=[]]){if(SV)return;if(sig!=null&&sig!==SIG)return;for(let i=0;i<co.length;i++)nd.push(co[i]);NX=nd.length/2;{const h=new Float32Array(NX+6000);h.set(H);H=h;api0.H=H}
     const cnt=new Int32Array(NX+1);for(const w of W0)for(let i=1;i<w.length;i++)cnt[w[i]+1]++;for(let i=0;i<NX;i++)cnt[i+1]+=cnt[i];const li=new Int32Array(cnt[NX]),ps=cnt.slice();W0.forEach((w,k)=>{for(let i=1;i<w.length;i++)li[ps[w[i]]++]=k});
     const G=new Map(),C=100;W0.forEach((w,k)=>{for(let i=2;i<w.length;i++){const ax=X(w[i-1]),az=Z(w[i-1]),bx=X(w[i]),bz=Z(w[i]),n=Math.ceil(hyp(bx-ax,bz-az)/60);for(let j=0;j<=n;j++){const g=gk(Math.floor((ax+(bx-ax)*j/(n||1))/C),Math.floor((az+(bz-az)*j/(n||1))/C));let s=G.get(g);if(!s)G.set(g,s=[]);if(s[s.length-1]!==k)s.push(k)}}});
-    SV={W:W0,cnt,li,G,open:new Set()};
+    SV={W:W0,cnt,li,G,open:new Set(),bar:new Map(B1)};
+    for(const[x,z,k]of B2){const E=edgesNear(x/10,z/10,null,4);if(!E.length)continue;const m=E[0].d+.6,c=Math.max(...E.filter(e=>e.d<=m).map(e=>lk(e.e).w.c)),S=new Set();for(const e of E)if(e.d<=m&&lk(e.e).w.c===c&&!S.has(e.e>>1)){S.add(e.e>>1);mark(lk(e.e),e.e&1?lk(e.e).len-e.s:e.s,k)}}
+    if(B3.length){const M=new Map(B3);for(let i=0;i<LB;i++){const l=links[i];if(M.has(l.wi))mark(l,l.len/2,M.get(l.wi))}}
     // виїзди просто з кільця теж рахуються, коли кажемо «другий з'їзд»
     W0.forEach(w=>{const a=w[1],b=w[w.length-1];for(const n of new Set([a,b]))if(n<NN&&ringAt.has(n)&&!((w[0]&1)&&n===b&&a!==b)){if(out[n].length)RX.add(n);else{const e=edgesNear(X(n),Z(n),null,9).find(e=>lk(e.e).w.rb);if(e){const l=lk(e.e);(l.rx=l.rx||[]).push(e.e&1?l.len-e.s:e.s)}}}})}
   const ovl=n=>{if(!ox.has(n)){ox.set(n,(out[n]||[]).slice());ix.set(n,(inn[n]||[]).slice())}touched.add(n);node.delete(n)};
@@ -144,21 +161,21 @@ function World(roads,meta,ctl){
   // розрізати дорогу на відстані s: повертає вузол розрізу
   function cutL(l,s,P){const base=l.par!=null?links[l.par]:l;if(P==null){if(s<5)return l.a;if(s>l.len-5)return l.b;P=nd.length/2;const q=at(l,s);nd.push(q[0]*10,q[1]*10);if(P>=H.length)return s<l.len/2?l.a:l.b}
     H[P]=rawH(l,s);const c=l.cum;let k=1;while(k<c.length-1&&c[k]<s)k++;const q=at(l,s),pA=l.pts.slice(0,k).concat([[q[0],q[1]]]),cA=c.slice(0,k).concat(s),pB=[[q[0],q[1]]].concat(l.pts.slice(k)),cB=[0].concat(c.slice(k).map(v=>v-s)),m=shift(l,s);
-    const A={...l,id:links.length,b:P,pts:pA,cum:cA,len:s,sb:m,shrL:0,shrR:0,tb:null,last:false,f:l.f.filter(f=>f[0]<s),rx:l.rx&&l.rx.filter(v=>v<s-1),sub:null,par:base===l&&l.id>=LB?l.id:base.id},B={...l,id:links.length+1,a:P,pts:pB,cum:cB,len:l.len-s,sa:m,growL:0,growR:0,ta:null,first:false,f:l.f.filter(f=>f[0]>=s).map(f=>[f[0]-s,f[1],f[2]]),rx:l.rx&&l.rx.filter(v=>v>s+1).map(v=>v-s),sub:null,par:base===l&&l.id>=LB?l.id:base.id};
-    links.push(A,B);del(l);l.live=0;l.cut=[A,B,s];if(l.w.c===8){for(const q of[A,B]){q.live=1;q.par=null;q.bx=box(q.pts);sv.push(q)}}else{const S=base.sub||(base.sub=[base]);S.splice(S.indexOf(l),1,A,B)}add(A);add(B);return P}
+    const A={...l,id:links.length,b:P,pts:pA,cum:cA,len:s,sb:m,shrL:0,shrR:0,tb:null,last:false,f:l.f.filter(f=>f[0]<s),bs:l.bs&&l.bs.filter(b=>b[0]<s),rx:l.rx&&l.rx.filter(v=>v<s-1),sub:null,par:base===l&&l.id>=LB?l.id:base.id},B={...l,id:links.length+1,a:P,pts:pB,cum:cB,len:l.len-s,sa:m,growL:0,growR:0,ta:null,first:false,f:l.f.filter(f=>f[0]>=s).map(f=>[f[0]-s,f[1],f[2]]),bs:l.bs&&l.bs.filter(b=>b[0]>=s).map(b=>[b[0]-s,b[1],b[2],b[3]]),rx:l.rx&&l.rx.filter(v=>v>s+1).map(v=>v-s),sub:null,par:base===l&&l.id>=LB?l.id:base.id};
+    links.push(A,B);del(l);l.live=0;l.cut=[A,B,s];if(l.w.c===8||l.ov){for(const q of[A,B]){q.live=1;q.par=null;q.bx=box(q.pts);sv.push(q)}}else{const S=base.sub||(base.sub=[base]);S.splice(S.indexOf(l),1,A,B)}add(A);add(B);return P}
   const box=p=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of p){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1])}return[a,b,c,d]};
   // м'які кути проїзду
   const soft=p=>{if(p.length<3)return p;const o=[p[0]];for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1],u=hyp(b[0]-a[0],b[1]-a[1]),v=hyp(c[0]-b[0],c[1]-b[1]),r=Math.min(4,u*.42,v*.42);if(r<.5){o.push(b);continue}const A=[b[0]+(a[0]-b[0])*r/u,b[1]+(a[1]-b[1])*r/u],B=[b[0]+(c[0]-b[0])*r/v,b[1]+(c[1]-b[1])*r/v];o.push(A,[(A[0]+B[0]+2*b[0])/4,(A[1]+B[1]+2*b[1])/4],B)}o.push(p[p.length-1]);return o};
   function openWay(k){if(SV.open.has(k))return;SV.open.add(k);const w=SV.W[k],one=w[0]&1,ww={c:8,link:0,one,nf:1,nb:one?0:1,ms:0,lv:0,rb:0,name:'',ref:'',tf:'',tb:'',pl:'',dest:'',dref:'',dl:'',drl:'',n:[],m:0,z:0,mh:0,mw:0,bf:'',bb:'',cf:'',cb:'',kind:w[0]>>1&3,un:w[0]>>4&1};
     let s=1;for(let i=2;i<w.length;i++)if(i===w.length-1||SV.cnt[w[i]+1]-SV.cnt[w[i]]>1||w[i]<NN){const N=w.slice(s,i+1);s=i;let p=N.map(n=>[X(n),Z(n)]);p=soft(p.filter((q,j)=>!j||hyp(q[0]-p[j-1][0],q[1]-p[j-1][1])>.05));if(p.length<2)continue;const c=[0];for(let j=1;j<p.length;j++)c.push(c[j-1]+hyp(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]));
       for(const n of[N[0],N[N.length-1]])if(n<NN&&!O(n).length&&!I(n).length){const e=edgesNear(X(n),Z(n),null,14).filter(e=>lk(e.e).w.c<8&&lk(e.e).w.n.includes(n))[0];if(e){const l=lk(e.e);cutL(l,clamp(e.e&1?l.len-e.s:e.s,.6,l.len-.6),n)}}
-      const n=one?1:2,l={id:links.length,w:ww,wi:-1,f:[],a:N[0],b:N[N.length-1],pts:p,cum:c,len:c[c.length-1],W:LW[8],n,L:-n*LW[8]/2,sa:0,sb:0,growL:0,growR:0,shrL:0,shrR:0,last:true,first:true,live:1,bx:box(p)};links.push(l);sv.push(l);add(l)}}
+      const n=one?1:2,l={id:links.length,w:ww,wi:-1,f:[],a:N[0],b:N[N.length-1],pts:p,cum:c,len:c[c.length-1],W:LW[8],n,L:-n*LW[8]/2,sa:0,sb:0,growL:0,growR:0,shrL:0,shrR:0,last:true,first:true,live:1,ov:1,bx:box(p)};if(SV.bar.size)N.forEach((n,j)=>{const k=SV.bar.get(n);if(!k)return;let bd=1e9,bs=0;for(let i=1;i<p.length;i++){const d=hyp(p[i][0]-X(n),p[i][1]-Z(n));if(d<bd){bd=d;bs=c[i]}}if(!j)bs=0;mark(l,bs,k);if(!j||j===N.length-1)l.bs[l.bs.length-1][1]*=.5});links.push(l);sv.push(l);add(l)}}
   // найближчий проїзд до точки
   function svNear(x,z,max=80){if(!SV)return null;let b=null;const r=Math.ceil(max/100),cx=Math.floor(x/100),cz=Math.floor(z/100),seen=new Set();for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(const k of SV.G.get(gk(cx+i,cz+j))||[]){if(seen.has(k))continue;seen.add(k);const w=SV.W[k];for(let q=2;q<w.length;q++){const ax=X(w[q-1]),az=Z(w[q-1]),dx=X(w[q])-ax,dz=Z(w[q])-az,u=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=hyp(ax+dx*u-x,az+dz*u-z);if(d<max&&(!b||d<b.d))b={d,k,x:ax+dx*u,z:az+dz*u,n:w[q]}}}return b}
   // відкрити проїзди навколо одного з них: доки не знайдеться виїзд на вулицю, і ще трохи навколо
   function openFrom(k,R=420){const D=new Map(),q=[];for(let i=1;i<SV.W[k].length;i++){D.set(SV.W[k][i],0);q.push([0,SV.W[k][i]])}const ways=new Set([k]);let port=0;while(q.length){let m=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[m][0])m=i;const[d,n]=q.splice(m,1)[0];if(D.get(n)<d)continue;if(d>R&&port>1||d>1800||ways.size>420)break;if(n<NN){port++;continue}
-      for(let i=SV.cnt[n];i<SV.cnt[n+1];i++){const w=SV.W[SV.li[i]];ways.add(SV.li[i]);let at0=1;while(w[at0]!==n)at0++;for(const dir of[1,-1]){let c=d;for(let j=at0+dir;j>0&&j<w.length;j+=dir){c+=hyp(X(w[j])-X(w[j-dir]),Z(w[j])-Z(w[j-dir]));if(c<(D.get(w[j])??1e9)){D.set(w[j],c);q.push([c,w[j]])}if(w[j]<NN)break}}}}
-    for(const w of ways)openWay(w);return port}
+      for(let i=SV.cnt[n];i<SV.cnt[n+1];i++){const w=SV.W[SV.li[i]];ways.add(SV.li[i]);let at0=1;while(w[at0]!==n)at0++;for(const dir of[1,-1]){let c=d;for(let j=at0+dir;j>0&&j<w.length;j+=dir){c+=hyp(X(w[j])-X(w[j-dir]),Z(w[j])-Z(w[j-dir]))+(SV.bar.has(w[j])&&SV.bar.get(w[j])<3?500:0);if(c<(D.get(w[j])??1e9)){D.set(w[j],c);q.push([c,w[j]])}if(w[j]<NN)break}}}}
+    for(const w of ways)openWay(w);remark();return port}
   // вузол рівно навпроти точки: на проїзді (якщо він ближчий або так просили) чи на вулиці
   function aim(x,z,o={}){const m=edgesNear(x,z,null,o.far||300).filter(e=>{const l=lk(e.e);return l.w.c>1&&!l.w.link&&!l.w.lv&&l.w.c<8})[0],s=o.main?null:svNear(x,z,o.max||70);
     if(s&&(o.svc||!m||s.d+6<m.d)){openFrom(s.k);const e=edgesNear(s.x,s.z,null,4).filter(e=>lk(e.e).w.c===8)[0];if(e){const l=lk(e.e);return{g:cutL(l,e.e&1?l.len-e.s:e.s),d:s.d,svc:1}}}
@@ -285,7 +302,7 @@ function World(roads,meta,ctl){
   function miss(p,k,goal){const m=p.man[k];if(!m||m.t==='end'||m.t==='merge'||m.t==='via')return null;const via=(p.vias||[]).filter(v=>v.k>m.i);const A=p.R[m.i],B=p.R[m.i+1];
     const alt=O(to(A)).filter(e=>e!==B&&allowed(A,e)&&!(lk(e).w.rb)).sort((a,b)=>(lk(a).w.link-lk(b).w.link)||Math.abs(ang(A,a))-Math.abs(ang(A,b)));
     for(const f of alt){if(Math.abs(ang(A,f))*DEG>60)continue;const r=route([[f,cost(f)]],via.length?via[0].g:goal);if(r){const q=p.R.slice(0,m.i+1).concat(r);if(!via.length)return q;const j=legs(q,via,goal);if(j)return j}}return null}
-  const api0={attach,aim,reset,live,openAt,svNear,openFrom,O,I,base:LB,get srv(){return SV},setPref(f){pref=f},rings,ringAt,cams,links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,clash,route,routeVia,cut,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H};return api0
+  const api0={attach,costFrom,setMarks,remark,barsOn,aim,reset,live,openAt,svNear,openFrom,O,I,base:LB,get srv(){return SV},setPref(f){pref=f},rings,ringAt,cams,links,ways,laneOff,lk,to,from,nl,out,inn,anyTurn,turnStr,at,atE,edges,hAt,smooth,signals,X,Z,feat,clash,route,routeVia,cut,trip,plan,pose,miss,locate,edgesNear,project,cost,lim,near,ang,idx,H};return api0
 }
 const xy=(la,lo)=>[(lo-19.015)*111320*Math.cos(50.265*Math.PI/180),-(la-50.265)*111195];
 const api={World,xy,clamp,sst,norm};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
